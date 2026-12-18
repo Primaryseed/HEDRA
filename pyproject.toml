@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hedra"
+version = "0.1.0"
+description = "HEDRA — halo-model power spectrum toolkit (P_mm, P_hm, P_hh)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+    "camb",
+    "hankl",
+    "fast-pt>=4.0",
+]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
