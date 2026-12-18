@@ -2,7 +2,7 @@
 
     P_hm(k|M_obs) = P_1h + P_2h + P_hu
 
-    model halos: constant-delta_c halo state from
+    model halos: halo state from
         `halomodel_Pmm.compute_state_arrays(cos, z)`, sliced to the 45-bin
         mass grid log10(M_mid) in [11.5, 16.0] (0.1 dex), with
         R_id = rid_factor * R_vir * (1+z)  (default rid_factor = 2.0)
@@ -20,8 +20,8 @@ The parameter is exposed as the explicit `rid_factor` keyword of
 `phm_one_bin`).
 
 M_obs is the mean halo mass of each observed halo bin (an input, e.g. the
-measured mean halo mass).  The observed-halo quantities are evaluated in
-the constant-delta_c coordinate:
+measured mean halo mass).  The observed-halo quantities are evaluated
+from the halo-state ingredients:
     c_obs = c_model(cos, z, M_obs),  alpha_obs = alpha_model(...)
     M_ein_obs = EinastoProfile.from_mass(M_obs, c_obs, mdef='vir').total_mass()
     b_obs = bias(nu_ein(M_ein_obs), DC, **BIAS_PBS)
@@ -86,7 +86,7 @@ def phm_state_slice(state_arrays, z, log_M_lo=11.5, log_M_hi=16.0,
 
 
 def _obs_halo(cos, z, M_obs):
-    """Observed-halo properties in the const-delta_c coordinate."""
+    """Observed-halo properties."""
     c_obs = float(prof.c_model(cos, z, float(M_obs)))
     nu_vir_obs = float(hp.nu_m(cos, z, float(M_obs), use_fitting_formula=False))
     alpha_obs = float(np.ravel(prof.alpha_model(cos, z, nu_vir_obs, float(M_obs)))[0])

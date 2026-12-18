@@ -1,7 +1,7 @@
 """
 hedra.halomodel_Pmm — Halo-model P_mm power spectrum assembly.
 
-Halo state construction and selection (const delta_c = 1.686):
+Halo state construction and selection:
     nu     = DELTA_COLLAPSE / sigma(M, z)
     c      : G(c, neff) solved at nu
     alpha  : step-form model at nu
@@ -33,7 +33,7 @@ from hedra import config as cfg
 
 
 # ═══════════════════════════════════════════════════════════════════
-# Halo state (const delta_c)
+# Halo state
 # ═══════════════════════════════════════════════════════════════════
 
 def _einasto_total_mass(cos, z, M, c_arr, a_arr):
@@ -52,7 +52,7 @@ def _einasto_total_mass(cos, z, M, c_arr, a_arr):
 
 
 def compute_state_arrays(cos, z):
-    """Halo state in the const-delta_c coordinate."""
+    """Halo state arrays."""
     M_bins = cfg.M_BINS
     M_mid = cfg.M_MID
     n_bins = cfg.N_BINS
@@ -103,6 +103,7 @@ def compute_state_arrays(cos, z):
         'r_s': r_s,
         'rho_s': rho_s,
         'rho_cb': rho_cb,
+        'rid_factor': float(rid_factor(cos, z)),
     }
 
 
@@ -115,7 +116,7 @@ def rid_factor(cos, z):
     return (p['A0'] + p['A1'] * sig8z) + p['B0'] * np.exp(-alpha_eff / p['C0'])
 
 
-def state_slice(state_arrays, z, R_id_factor):
+def state_slice(state_arrays, z, R_id_factor=None):
     """Build the power-spectrum state dict from compute_state_arrays output.
 
     Applies the log10(M) window [log_M_lo, log_M_hi], sets R_id from the
@@ -123,8 +124,11 @@ def state_slice(state_arrays, z, R_id_factor):
 
     state_arrays : dict returned by compute_state_arrays(cos, z)
     z            : redshift
-    R_id_factor  : R_id / (R_vir (1+z))  (from rid_factor)
+    R_id_factor  : R_id / (R_vir (1+z)); default state_arrays['rid_factor']
+                   (the rid_factor model evaluated in compute_state_arrays)
     """
+    if R_id_factor is None:
+        R_id_factor = state_arrays['rid_factor']
     M_mid = cfg.M_MID
     mask = ((np.log10(M_mid) >= cfg.LOG_M_LO) &
             (np.log10(M_mid) <= cfg.LOG_M_HI))

@@ -10,7 +10,7 @@ Profile classes
     NFWProfile
     EinastoProfile
 
-Concentration and shape models (constant delta_c)
+Concentration and shape models
 ----------------------------------------------------
     c_model         ZH26 concentration model, nu = DELTA_COLLAPSE / sigma(M, z)
     alpha_model     Einasto shape parameter (alpha_eff-only step form)
@@ -450,7 +450,7 @@ def get_einasto_ft_lookup(**kwargs) -> EinastoFTLookup:
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# Concentration / shape models (constant delta_c)
+# Concentration / shape models
 # ════════════════════════════════════════════════════════════════════════════
 
 KAPPA = 1.64

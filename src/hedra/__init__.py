@@ -2,7 +2,7 @@
 hedra — HEDRA halo-model toolkit.
 
 Halo-model matter P_mm, halo-matter cross P_hm and halo auto P_hh power
-spectra with constant collapse threshold delta_c = 1.686.
+spectra.
 
 Modules
 -------
@@ -13,7 +13,7 @@ halo_physics     Spherical collapse, peak heights, mass definitions
 halo_profile     Density profiles, c_model/alpha_model, Einasto FT lookup
 halo_statistics  HMF/bias functionals, HRD, k-space exclusion, bridge helpers
 perturbation     PT backends (linear xi, one-loop SPT, k-space interpolation)
-halomodel_Pmm    Halo state (constant delta_c) + P_mm assembly (1h/2h/hu/uu/subhalo)
+halomodel_Pmm    Halo state + P_mm assembly (1h/2h/hu/uu/subhalo)
 halomodel_Phm    Halo-matter cross P_hm (1h/2h/hu) for observed halo bins
 halomodel_Phh    Halo auto P_hh with the b_hh (Warren-PBS) bias ingredient
 subhalo          Subhalo 1-halo (SHMF) term

@@ -1,8 +1,7 @@
 # hedra
 
 HEDRA halo-model toolkit: matter power spectrum P_mm, halo–matter cross
-spectrum P_hm and halo auto spectrum P_hh from the halo model with a
-constant spherical-collapse threshold.
+spectrum P_hm and halo auto spectrum P_hh from the halo model.
 
 ## Install
 
@@ -27,8 +26,7 @@ cos = cosmology.set_cosmos(Omegab=0.049, Omegac=0.262, H0=67.66, sigma8=None,
 z, k = 0.0, cfg.K_HM
 
 state_arrays = halomodel_Pmm.compute_state_arrays(cos, z)
-rf    = halomodel_Pmm.rid_factor(cos, z)
-state = halomodel_Pmm.state_slice(state_arrays, z, rf)
+state = halomodel_Pmm.state_slice(state_arrays, z)
 res   = halomodel_Pmm.halo_model_pk(k, state, cos, z)
 ```
 

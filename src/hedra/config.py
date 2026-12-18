@@ -1,7 +1,6 @@
 """hedra.config — Model constants and default grids.
 
-All numerical constants of the reference model (constant collapse
-threshold delta_c = 1.686) and the default grids live here.
+All numerical constants of the model and the default grids live here.
 """
 
 import numpy as np
@@ -25,7 +24,7 @@ N_BINS = len(M_MID)
 LOG_M_LO = 11.5
 LOG_M_HI = 16.0
 
-# ── halo state (constant delta_c = 1.686) ──
+# ── halo state ──
 DC = float(DELTA_COLLAPSE)
 HMF_WARREN = {'A': 0.692702, 'a': 0.710833, 'p': -0.761319, 'b': 0.444053}
 BIAS_PBS = {'a': 0.716729, 'p': -0.950201, 'b': 0.217506}

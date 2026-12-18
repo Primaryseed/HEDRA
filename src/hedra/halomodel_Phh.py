@@ -7,8 +7,7 @@ P_eff is the same 2-halo backbone as P_mm / P_hm: the PT backend power
 (default SPT) plus the power-law bridge (r_switch = 8 Mpc/h, amplitude
 from the backend xi at r_switch); I_xi is the Fourier transform of the
 power-law xi inside the exclusion radius R_ex.  The observed-halo
-quantities are evaluated in the constant-delta_c coordinate as one vector
-over the whole M_obs array:
+quantities are evaluated as one vector over the whole M_obs array:
 
     nu_vir    = nu_m(cos, z, M_obs, use_fitting_formula=False)
     c_obs     = c_model(cos, z, M_obs)
@@ -46,7 +45,7 @@ BHH_PARAMS = {'a': 0.74657056, 'p': -1.19806281, 'b': 0.12409372}
 
 
 def obs_halos(cos, z, M_obs):
-    """Observed-halo (nu_ein, M_ein) in the const-delta_c coordinate.
+    """Observed-halo (nu_ein, M_ein).
 
     Evaluated on the whole M_obs array at once (array-nu path).
     Non-finite entries are returned as NaN.
