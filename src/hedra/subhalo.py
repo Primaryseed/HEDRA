@@ -13,8 +13,8 @@ applied via a_sub(cos, z).  sigma8_cb(z) is taken directly from the hedra
 Cosmology.  Per-host bin count: N_b = (A_sub / alpha_sub) (M / M0)
 [(m_lo/M0)^(-alpha_sub) - (m_hi/M0)^(-alpha_sub)].
 halomodel_Pmm.halo_model_pk applies the amplitude and returns
-P_sub = A_sub * compute_subhalo_1h, P_tot = P_1h + P_2h + P_hu + P_uu and
-P_nl = P_tot + P_sub (the full model P(k) compared with measurements).
+P_sub = A_sub * compute_subhalo_1h, and
+P_tot = P_1h + P_2h + P_hu + P_uu + P_sub (the full model P(k)).
 """
 
 import numpy as np

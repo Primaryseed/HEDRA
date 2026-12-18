@@ -324,9 +324,9 @@ def halo_model_pk(k, state, cos, z,
 
     Returns
     -------
-    dict with P_1h, P_2h, P_hu, P_uu, P_tot, P_sub, P_nl, P_lin, A_sub,
-    and diagnostics.  P_sub is the subhalo 1-halo term (amplitude A_sub
-    applied), P_tot = P_1h + P_2h + P_hu + P_uu, P_nl = P_tot + P_sub.
+    dict with P_1h, P_2h, P_hu, P_uu, P_sub, P_tot, P_lin, A_sub, and
+    diagnostics.  P_sub is the subhalo 1-halo term (amplitude A_sub applied)
+    and P_tot = P_1h + P_2h + P_hu + P_uu + P_sub is the full model P(k).
     """
     t0 = time.perf_counter()
     k = np.asarray(k, dtype=float)
@@ -345,17 +345,16 @@ def halo_model_pk(k, state, cos, z,
     P_uu, P_uu_backbone = compute_uu(k, state, cos, uu_backend=uu_backend)
 
     P_lin = pt.interp_linear_power(cos, z, k)
-    P_tot = P_1h + P_2h + P_hu + P_uu
 
     A_sub = subhalo.a_sub(cos, z)
     P_sub = A_sub * subhalo.compute_subhalo_1h(cos, state, k)
-    P_nl = P_tot + P_sub
+    P_tot = P_1h + P_2h + P_hu + P_uu + P_sub
 
     return {
         'z': z,
         'k': k, 'state': state, 'rho_tilde': rho_tilde,
         'P_1h': P_1h, 'P_2h': P_2h, 'P_hu': P_hu, 'P_uu': P_uu,
-        'P_tot': P_tot, 'P_sub': P_sub, 'P_nl': P_nl, 'P_lin': P_lin,
+        'P_sub': P_sub, 'P_tot': P_tot, 'P_lin': P_lin,
         'A_sub': A_sub,
         'P_1h_terms': P_1h_terms,
         'P_2h_pairs': P_2h_pairs, 'P_2h_info': P_2h_info,
