@@ -1,7 +1,11 @@
 # hedra
 
-HEDRA halo-model toolkit: matter power spectrum P_mm, halo–matter cross
-spectrum P_hm and halo auto spectrum P_hh from the halo model.
+**HEDRA** — the Halo modEl based on the Depletion RAdius.
+
+Halo-model toolkit for the matter power spectrum P_mm, the halo–matter
+cross spectrum P_hm and the halo auto spectrum P_hh.
+
+**Version 0.1.0** (see [`CHANGELOG.md`](CHANGELOG.md))
 
 ## Install
 
@@ -93,4 +97,39 @@ slice starts from the initial table.
 | `subhalo` | subhalo 1-halo (SHMF) term and amplitude |
 | `config` | model constants and default grids |
 
-See `CHANGELOG.md` for version history.
+## References
+
+The model is based on the depletion-radius framework for dark matter haloes:
+
+- Y. Zhou & J. Han (2023), "A physical and concise halo model based on the
+  depletion radius", MNRAS 525, 2489 —
+  [doi:10.1093/mnras/stad2375](https://doi.org/10.1093/mnras/stad2375),
+  [arXiv:2303.10886](https://arxiv.org/abs/2303.10886)
+- Y. Zhou & J. Han (2025), "Einasto Profile as the Halo Model Solution
+  Coupled to the Depletion Radius", ApJ 979, 55 —
+  [doi:10.3847/1538-4357/ad9de8](https://doi.org/10.3847/1538-4357/ad9de8),
+  [arXiv:2407.08381](https://arxiv.org/abs/2407.08381)
+- M. Fong & J. Han (2021), "A natural boundary of dark matter haloes
+  revealed around the minimum bias and maximum infall locations",
+  MNRAS 503, 4250 —
+  [doi:10.1093/mnras/stab259](https://doi.org/10.1093/mnras/stab259),
+  [arXiv:2008.03477](https://arxiv.org/abs/2008.03477)
+- M. Fong et al. (2022), "First measurement of the characteristic depletion
+  radius of dark matter haloes from weak lensing", MNRAS 513, 4754 —
+  [doi:10.1093/mnras/stac1263](https://doi.org/10.1093/mnras/stac1263),
+  [arXiv:2205.01816](https://arxiv.org/abs/2205.01816)
+- H. Gao, J. Han, M. Fong, Y. P. Jing & Z. Li (2023), "Physical Evolution
+  of Dark Matter Halo around the Depletion Boundary", ApJ 953, 37 —
+  [doi:10.3847/1538-4357/acdfcd](https://doi.org/10.3847/1538-4357/acdfcd),
+  [arXiv:2303.10887](https://arxiv.org/abs/2303.10887)
+- Y. Zhou & J. Han (2026), "Accretion history dependence of the halo
+  depletion radius" —
+  [arXiv:2603.00421](https://arxiv.org/abs/2603.00421)
+
+HEDRA papers:
+
+- Y. Zhou & J. Han, "HEDRA I: Depletion radius induces more universal halo
+  demographics across redshifts and cosmologies" — arXiv link to be added
+- Y. Zhou, J. Han, Z. Chen, S. Gavas, W. Wang & X. Yang, "HEDRA II:
+  accurate predictions of halo and matter clustering across redshifts and
+  cosmologies based on a physical halo model" — arXiv link to be added
