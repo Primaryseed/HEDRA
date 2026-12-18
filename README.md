@@ -68,9 +68,13 @@ res['P_1h'], res['P_2h'], res['P_hu'], res['Phm']    # each (n_obs, n_k)
 
 `P_hm = P_1h + P_2h + P_hu` on the same k grid (`cfg.K_HM`), with the
 constant-δc halo state on the 45-bin grid log10(M) ∈ [11.5, 16] (0.1 dex),
-R_id = 2 R_vir (1+z), spt backend + spt-norm powerlaw bridge (r_switch=8),
-f_unr auto, b_obs from the model (see `halomodel_Phm` docstring); all
-options are function keyword defaults in `halo_model_phm`.
+R_id = rid_factor · R_vir · (1+z), spt backend + spt-norm powerlaw bridge
+(r_switch=8), f_unr auto, b_obs from the model (see `halomodel_Phm`
+docstring); all options are function keyword defaults in `halo_model_phm`.
+The default `rid_factor = 2` is the halo-catalog cleaning radius of the
+measured P_hm (the simulation catalogs were cleaned with
+R_id = 2 R_vir (1+z)); `rid_factor` is exposed as an explicit keyword
+argument of `halo_model_phm`.
 
 ## Halo auto P_hh
 
@@ -81,7 +85,10 @@ res['Phh'], res['bhh'], res['R_ex'], res['nu_ein'], res['M_ein']
 ```
 
 `P_hh = b_hh(nu_ein)^2 [P_eff - I_xi(k; R_ex)]` on the same k grid
-(`cfg.K_HM`), R_ex = 2 · rid_factor · R_vir · (1+z) (default rid_factor = 2),
+(`cfg.K_HM`), R_ex = 2 · rid_factor · R_vir · (1+z) (default rid_factor = 2,
+the halo-catalog cleaning radius of the measured P_hh: the simulation
+catalogs were cleaned with R_id = 2 R_vir (1+z); exposed as the explicit
+`rid_factor` keyword of `halo_model_phh`),
 same spt backend + spt-norm powerlaw bridge (r_switch=8) backbone as
 P_mm / P_hm.  The observed-halo chain is evaluated as one vector over
 `M_obs` (array-nu path, constant-δc coordinate):

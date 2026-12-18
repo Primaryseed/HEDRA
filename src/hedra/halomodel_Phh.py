@@ -18,6 +18,12 @@ over the whole M_obs array:
     nu_ein    = nu_m(cos, z, M_ein, use_fitting_formula=False)
     b_hh      = bias(nu_ein, DC, **BHH_PARAMS)
 
+Note on rid_factor: the default rid_factor = 2.0 is the halo-catalog cleaning
+radius of the measured P_hh -- the simulation catalogs from which the
+measured P_hh values are computed were cleaned with R_id = 2 R_vir (1+z).
+The parameter is exposed as the explicit `rid_factor` keyword of
+`halo_model_phh`.
+
 M_obs is the mean halo mass of each observed halo bin (an input).  Call
 `perturbation.clear_caches()` between independent slices.
 """
@@ -91,8 +97,10 @@ def halo_model_phh(cos, z, M_obs, k=None, rid_factor=2.0, hh_backend='spt',
         Mean halo masses of the observed bins [M_sun / h].
     k : array, optional  [h/Mpc]; default cfg.K_HM.
     rid_factor : float
-        R_ex = 2 * rid_factor * R_vir * (1+z); default 2.0
-        (i.e. R_ex = 4 R_vir (1+z)).
+        R_ex = 2 * rid_factor * R_vir * (1+z); default 2.0 (i.e.
+        R_ex = 4 R_vir (1+z)) = the halo-catalog cleaning radius of the
+        measured P_hh (the simulation catalogs used for the measured P_hh
+        were cleaned with R_id = 2 R_vir (1+z)).
     hh_backend, bridge_amp_norm : PT backend and xi for the bridge amplitude
         (defaults 'spt').
     bridge_r_switch : float

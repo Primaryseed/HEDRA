@@ -12,6 +12,13 @@
     P_hu(k|M_obs) = f_unr_eff * b_obs * xi2P(xi_lin * Theta(r - R_id_obs))
     f_unr_eff     = max(0, b_obs - <(P_1h + P_2h)/P_lin>_{0.01<k<0.1}) / b_obs
 
+Note on rid_factor: the default rid_factor = 2.0 is the halo-catalog cleaning
+radius of the measured P_hm -- the simulation catalogs from which the
+measured P_hm values are computed were cleaned with R_id = 2 R_vir (1+z).
+The parameter is exposed as the explicit `rid_factor` keyword of
+`halo_model_phm` (and of the model-halo state `phm_state_slice` /
+`phm_one_bin`).
+
 M_obs is the mean halo mass of each observed halo bin (an input, e.g. the
 measured mean halo mass).  The observed-halo quantities are evaluated in
 the constant-delta_c coordinate:
@@ -43,7 +50,8 @@ def phm_state_slice(state_arrays, z, log_M_lo=11.5, log_M_hi=16.0,
     """Build the Phm halo-state dict from `compute_state_arrays` output.
 
     Applies the log10(M_mid) window [log_M_lo, log_M_hi] (default 11.5-16,
-    45 bins), sets R_id = rid_factor * R_vir * (1+z), filters invalid bins.
+    45 bins), sets R_id = rid_factor * R_vir * (1+z) (default 2.0 = the
+    halo-catalog cleaning radius of the measured P_hm), filters invalid bins.
     """
     M_mid = cfg.M_MID
     logM = np.log10(M_mid)
@@ -155,7 +163,9 @@ def halo_model_phm(cos, z, M_obs, k=None, log_M_lo=11.5, log_M_hi=16.0,
         Model-halo mass window on log10(M / (M_sun/h)); default 11.5-16.0
         (45 bins, 0.1 dex).
     rid_factor : float
-        R_id = rid_factor * R_vir * (1+z); default 2.0.
+        R_id = rid_factor * R_vir * (1+z); default 2.0 = the halo-catalog
+        cleaning radius of the measured P_hm (the simulation catalogs used
+        for the measured P_hm were cleaned with R_id = 2 R_vir (1+z)).
     hh_backend, bridge_amp_norm : PT backend and xi for the bridge amplitude
         (defaults 'spt').
     bridge_r_switch : float
