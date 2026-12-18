@@ -34,10 +34,9 @@ res   = halomodel_Pmm.halo_model_pk(k, state, cos, z)
 
 `res` holds the individual components `P_1h`, `P_2h`, `P_hu`, `P_uu`,
 `P_sub` and their total `P_tot = P_1h + P_2h + P_hu + P_uu + P_sub`, plus
-`P_lin`, `A_sub` and diagnostics.  The subhalo 1-halo term (`hedra.subhalo`)
-is part of the model total; its ingredients follow the paper (Sec. 4.2)
-SHMF.  See the `halomodel_Pmm` docstrings for the ingredient definitions
-and function keyword options.
+`P_lin`, `A_sub` and diagnostics.  The subhalo term (`hedra.subhalo`)
+follows the paper (Sec. 4.2) SHMF.  See the `halomodel_Pmm` docstrings for
+the ingredient definitions and function keyword options.
 
 ## Halo–matter cross P_hm
 
