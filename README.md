@@ -1,103 +1,146 @@
-# hedra
+# HEDRA
 
-**HEDRA** — the Halo modEl based on the Depletion RAdius.
+**H**alo mod**E**l based on the **D**epletion **RA**dius · [v0.1.0](CHANGELOG.md)
 
-Halo-model toolkit for the matter power spectrum P_mm, the halo–matter
-cross spectrum P_hm and the halo auto spectrum P_hh.
+HEDRA is a physical halo model for predicting the nonlinear clustering of
+matter and dark matter haloes across redshifts and cosmologies.
 
-**Version 0.1.0** (see [`CHANGELOG.md`](CHANGELOG.md))
+[HEDRA I](https://arxiv.org/abs/2612.31921) calibrates the halo mass function,
+halo bias and reduced halo–halo correlation function used in HEDRA II.
+It uses the depletion radius $R_{\rm id}$ as the halo boundary for exclusion
+and reassigns halo masses using extended Einasto profiles, accounting for
+the cosmology dependence of their concentration and shape parameters.
 
-## Install
+[HEDRA II](https://arxiv.org/abs/2612.31932) combines these halo ingredients
+with contributions from unresolved matter and substructure to accurately
+predict three power spectra across redshifts and cosmologies:
+
+- Matter power spectrum $P_{\rm mm}(k)$
+- Halo–matter cross spectrum $P_{\rm hm}(k \mid m)$
+- Halo auto spectrum $P_{\rm hh}(k \mid m,m)$
+
+![HEDRA predictions and KUN measurements for all three power spectra, with model-to-simulation ratios below](validation/hedra-spectra.png)
+
+*HEDRA (lines) and selected KUN measurements (circles) for the Planck 2018
+cosmology. The left panel shows matter clustering at $z=0, 1, 3$. The other
+two panels show the same three mass bins at $z=0.5$, with matching colours
+for 12.5–13, 13.5–14 and 14.5–15 in $\log_{10}(M_{\rm vir}/[M_\odot/h])$.
+The shaded regions mark where HEDRA/KUN is within ±5% of unity.*
+
+## Installation
+
+With **Python 3.11 or later**, run the following from the repository root.
 
 ```bash
-pip install -e .
+python -m pip install -e .
 ```
 
-Dependencies (all open-source): `numpy`, `scipy`, `camb`, `hankl` and
-`fast-pt` (FAST-PT v4; import name `fastpt`).
+This installs HEDRA and its dependencies (NumPy, SciPy, CAMB, hankl and FAST-PT).
 
 ## Quick start
 
-hedra is a library of halo-model ingredients; the model P(k) for one
-(cosmology, z) is assembled from them (lengths in Mpc/h, masses in M_sun/h):
+Run the examples in order. All three spectra use comoving wavenumbers in
+$h/\mathrm{Mpc}$ and return power in $(\mathrm{Mpc}/h)^3$.
+The matter field in HEDRA comprises cold dark matter and baryons (cb).
+To estimate the total matter power spectrum, combine HEDRA’s nonlinear
+cb spectrum with the linear massive neutrino spectrum from CAMB. Assuming
+the two fields are fully correlated, weight the square roots of the spectra
+by their respective matter fractions and square the sum.
+
+### Matter power spectrum
 
 ```python
-from hedra import cosmology, halomodel_Pmm, halomodel_Phm, config as cfg
+import numpy as np
+from hedra import config, cosmology, halomodel_Pmm, halomodel_Phm, halomodel_Phh
 
-cos = cosmology.set_cosmos(Omegab=0.049, Omegac=0.262, H0=67.66, sigma8=None,
-                           As=2.1e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06,
-                           z_list=[0.0])
-z, k = 0.0, cfg.K_HM
+z = 0.5
+k = config.K_HM  # h/Mpc
+cos = cosmology.set_cosmos(
+    Omegab=0.048975, Omegac=0.260718, H0=67.66, sigma8=None,
+    As=2.105e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06, z_list=[z],
+)
 
-state_arrays = halomodel_Pmm.compute_state_arrays(cos, z)
-state = halomodel_Pmm.state_slice(state_arrays, z)
-res   = halomodel_Pmm.halo_model_pk(k, state, cos, z)
+arrays = halomodel_Pmm.compute_state_arrays(cos, z)
+state = halomodel_Pmm.state_slice(arrays, z)
+Pmm = halomodel_Pmm.halo_model_pk(k, state, cos, z)["P_tot"]
 ```
 
-`res` holds the individual components `P_1h`, `P_2h`, `P_hu`, `P_uu`,
-`P_sub` and their total `P_tot = P_1h + P_2h + P_hu + P_uu + P_sub`, plus
-`P_lin`, `A_sub` and diagnostics.  The subhalo term (`hedra.subhalo`)
-follows the paper (Sec. 4.2) SHMF.  See the `halomodel_Pmm` docstrings for
-the ingredient definitions and function keyword options.
+The first call builds an Einasto Fourier transform table for reuse in the
+same Python process. The result key `P_tot` includes the one-halo and
+two-halo terms, the halo–unresolved and unresolved–unresolved terms,
+and the subhalo contribution.
 
-## Halo–matter cross P_hm
+### Halo–matter cross spectrum
+
+Supply one mean virial mass per halo bin. The default halo selection follows
+the simulation catalogue cleaned using $R_{\rm id}=2R_{\rm vir}$.
 
 ```python
-from hedra import halomodel_Phm
-res = halomodel_Phm.halo_model_phm(cos, z, M_obs)   # M_obs: mean masses of the observed bins
-res['P_1h'], res['P_2h'], res['P_hu'], res['Phm']    # each (n_obs, n_k)
+# Use the three log10(Mvir / [Msun/h]) bins shown above.
+bins = [(12.5, 13), (13.5, 14), (14.5, 15)]
+logM = np.log10(config.M_MID)
+in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
+nhalo = arrays["nhalo"]  # physical number density per fine mass bin
+M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
+Phm = halomodel_Phm.halo_model_phm(cos, z, M_obs, k=k)["Phm"]
 ```
 
-`P_hm = P_1h + P_2h + P_hu` for the observed halo bins; all options are
-function keyword arguments (see `halo_model_phm` docstring).
-
-## Halo auto P_hh
+### Halo auto spectrum
 
 ```python
-from hedra import halomodel_Phh
-res = halomodel_Phh.halo_model_phh(cos, z, M_obs)   # M_obs: mean masses of the observed bins
-res['Phh'], res['bhh'], res['R_ex'], res['nu_ein'], res['M_ein']
+Phh_2h = halomodel_Phh.halo_model_phh(cos, z, M_obs, k=k)["Phh"]
+
+# Only the halo auto spectrum has a one-halo term from halo self-pairs.
+# This shot noise is constant in k. Use the comoving density of each bin.
+nbar = np.array([nhalo[b].sum() for b in in_bin]) / (1 + z)**3
+Phh_1h = 1.0 / nbar[:, None]
+Phh = Phh_1h + Phh_2h
+print(Pmm.shape, Phm.shape, Phh.shape)
 ```
 
-`P_hh` for the observed halo bins; the bias ingredient
-`halomodel_Phh.BHH_PARAMS` is used only for the halo auto-power amplitude
-(see `halo_model_phh` docstring).
+This prints `(80,) (3, 80) (3, 80)`. Each row of `Phm` and `Phh` corresponds
+to one mass bin. This example computes both mean masses and number densities
+from the model mass function.
 
-## Demo
+## Examples and validation
 
-`validation/v00_demo.ipynb` is a minimal end-to-end demo for the Planck 2018
-cosmology at five redshifts (z = 0, 0.5, 1, 2, 3): it initialises hedra from
-inline Planck 2018 parameters, builds the Einasto FT lookup, and shows
-`halomodel_Pmm.halo_model_pk` (`P_tot`) against the measured P_mm for all
-five redshifts, and `halomodel_Phm.halo_model_phm` /
-`halomodel_Phh.halo_model_phh` (+ model shot noise) against the measured
-P_hm / P_hh at z = 0.5 (six observed halo-mass bins).  The measured data are
-packed in `validation/v00_ic0_data.npz`.
+The [demo notebook](validation/v00_demo.ipynb) compares HEDRA with
+[measurements from KUN](validation/v00_ic0_data.npz) for the Planck 2018
+cosmology. It covers five redshifts for matter clustering and six halo
+mass bins at $z=0.5$ for the halo spectra. To run it, install Jupyter and
+Matplotlib in the same environment and start Jupyter from `validation/`.
 
-## CAMB table caching
+Across the KUN simulation suite, HEDRA II reports the following results
+for $w_0w_a\mathrm{CDM}$ cosmologies with massive neutrinos.
 
-`Cosmology.Pk_cb` grows a shared CAMB results table whose k_max increases
-with call history.  The demo notebook builds a fresh `set_cosmos` per
-snapshot and clears the `perturbation` module-level caches (keyed by
-cosmology token + z, they would otherwise persist across calls), so each
-slice starts from the initial table.
+| Spectrum | Redshift | $k$ in $h/\mathrm{Mpc}$ | Agreement with simulations |
+| --- | --- | --- | --- |
+| Matter–matter | $0 \leq z \leq 3$ | $0.01$–$10$ | 2.52% RMS error |
+| Halo–matter | $0 \leq z \leq 3$ | $k < 3$ | About 10% accuracy |
+| Halo–halo | $0 \leq z \leq 1$ | $k < 3$ | About 10% accuracy |
 
-## Modules
+<details>
+<summary>Reproducing independent redshift snapshots</summary>
 
-| module | purpose |
-|---|---|
-| `cosmology` | background, linear P(k), sigma(M), growth, neff |
-| `halo_physics` | spherical collapse, peak heights, mass definitions |
-| `halo_profile` | Einasto/NFW profiles, c_model/alpha_model, Einasto FT lookup |
-| `halo_statistics` | f/bias, HRD (xihh, P_hrd), I_xi, bridge helpers |
-| `perturbation` | PT backends (linear xi, one-loop SPT, k-space interpolation) |
-| `halomodel_Pmm` | halo state, 1h / 2h / hu / uu / subhalo assembly + P_mm |
-| `halomodel_Phm` | halo–matter cross power spectrum P_hm (1h/2h/hu) for observed halo bins |
-| `halomodel_Phh` | halo auto power spectrum P_hh with the b_hh bias ingredient (auto-power only) |
-| `subhalo` | subhalo 1-halo (SHMF) term and amplitude |
-| `config` | model constants and default grids |
+CAMB can extend its power spectrum table as calls request larger
+wavenumbers. To follow the notebook's initialization for each snapshot,
+call `hedra.perturbation.clear_caches()` and create a fresh cosmology with
+`z_list=[z]` before computing the spectra.
 
-## References
+</details>
+
+## Citation
+
+If you use HEDRA in your research, please cite both papers.
+
+- Y. Zhou, J. Han, Z. Chen, L. Gao, S. Gavas, Y. Jing, W. Wang, X. Yang & Y. Yu (2026),
+  **HEDRA I**: Universal descriptions for ingredients of the Halo modEl based on the Depletion RAdius —
+  [arXiv:2612.31921](https://arxiv.org/abs/2612.31921)
+- Y. Zhou, J. Han, Z. Chen, L. Gao, S. Gavas, Y. Jing, X. Yang & Y. Yu (2026),
+  **HEDRA II**: accurate predictions of halo and matter clustering across redshifts and cosmologies based on a physical halo model —
+  [arXiv:2612.31932](https://arxiv.org/abs/2612.31932)
+
+## Related work
 
 The model is based on the depletion-radius framework for dark matter haloes:
 
@@ -114,6 +157,10 @@ The model is based on the depletion-radius framework for dark matter haloes:
   MNRAS 503, 4250 —
   [doi:10.1093/mnras/stab259](https://doi.org/10.1093/mnras/stab259),
   [arXiv:2008.03477](https://arxiv.org/abs/2008.03477)
+- Z.-Z. Li & J. Han (2021), "The Outermost Edges of the Milky Way Halo
+  from Galaxy Kinematics", ApJL 915, L18 —
+  [doi:10.3847/2041-8213/ac0a7f](https://doi.org/10.3847/2041-8213/ac0a7f),
+  [arXiv:2105.04978](https://arxiv.org/abs/2105.04978)
 - M. Fong et al. (2022), "First measurement of the characteristic depletion
   radius of dark matter haloes from weak lensing", MNRAS 513, 4754 —
   [doi:10.1093/mnras/stac1263](https://doi.org/10.1093/mnras/stac1263),
@@ -126,10 +173,7 @@ The model is based on the depletion-radius framework for dark matter haloes:
   depletion radius" —
   [arXiv:2603.00421](https://arxiv.org/abs/2603.00421)
 
-HEDRA papers:
+## Contact
 
-- Y. Zhou & J. Han, "HEDRA I: Depletion radius induces more universal halo
-  demographics across redshifts and cosmologies" — arXiv link to be added
-- Y. Zhou, J. Han, Z. Chen, S. Gavas, W. Wang & X. Yang, "HEDRA II:
-  accurate predictions of halo and matter clustering across redshifts and
-  cosmologies based on a physical halo model" — arXiv link to be added
+Please use [GitHub Issues](https://github.com/Primaryseed/HEDRA/issues)
+for questions, bug reports and suggestions.
