@@ -1,0 +1,165 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API reference &mdash; HEDRA documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=2389946f"></script>
+      <script src="_static/doctools.js?v=888ff710"></script>
+      <script src="_static/sphinx_highlight.js?v=4825356b"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Model structure" href="model.html" />
+    <link rel="prev" title="Quick start" href="quickstart.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            HEDRA
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quick start</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#cosmology">Cosmology</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#halo-state-and-matter-power">Halo state and matter power</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#halo-matter-spectrum">Halo–matter spectrum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#halo-auto-spectrum">Halo auto spectrum</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Model structure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="validation.html">Examples and validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="citations.html">Papers and citation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">HEDRA</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">API reference</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/api.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="api-reference">
+<h1>API reference<a class="headerlink" href="#api-reference" title="Permalink to this heading"></a></h1>
+<p>The following functions form the main user-facing interface demonstrated by
+the package README. Arguments and returned values are summarized from the
+implementation in HEDRA v0.1.0.</p>
+<section id="cosmology">
+<h2>Cosmology<a class="headerlink" href="#cosmology" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.cosmology.set_cosmos(...)</span></code> configures and returns a <code class="docutils literal notranslate"><span class="pre">Cosmology</span></code>
+instance. Supply exactly one of <code class="docutils literal notranslate"><span class="pre">sigma8</span></code> or <code class="docutils literal notranslate"><span class="pre">As</span></code>. The cosmological
+densities <code class="docutils literal notranslate"><span class="pre">Omegab</span></code> and <code class="docutils literal notranslate"><span class="pre">Omegac</span></code> are density parameters, <code class="docutils literal notranslate"><span class="pre">H0</span></code> is in
+km/s/Mpc, and <code class="docutils literal notranslate"><span class="pre">mnu</span></code> is the summed neutrino mass in eV. <code class="docutils literal notranslate"><span class="pre">z_list</span></code> can be
+used to pre-compute power spectra at requested redshifts.</p>
+</section>
+<section id="halo-state-and-matter-power">
+<h2>Halo state and matter power<a class="headerlink" href="#halo-state-and-matter-power" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel_Pmm.compute_state_arrays(cos,</span> <span class="pre">z)</span></code> computes the halo-state
+arrays used by the matter model. The result is passed to
+<code class="docutils literal notranslate"><span class="pre">hedra.halomodel_Pmm.state_slice(arrays,</span> <span class="pre">z)</span></code> to obtain the state for the
+requested redshift. The README’s worked example then calls
+<code class="docutils literal notranslate"><span class="pre">hedra.halomodel_Pmm.halo_model_pk(k,</span> <span class="pre">state,</span> <span class="pre">cos,</span> <span class="pre">z)</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">halo_model_pk</span></code> accepts <code class="docutils literal notranslate"><span class="pre">k</span></code> in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and returns a
+dictionary. Its <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> entry is the sum of <code class="docutils literal notranslate"><span class="pre">P_1h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_2h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_hu</span></code>,
+<code class="docutils literal notranslate"><span class="pre">P_uu</span></code>, and <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>. Optional controls include the perturbation-theory
+backends <code class="docutils literal notranslate"><span class="pre">hh_backend</span></code>, <code class="docutils literal notranslate"><span class="pre">hu_backend</span></code>, and <code class="docutils literal notranslate"><span class="pre">uu_backend</span></code>, each documented
+in the function’s Python docstring.</p>
+</section>
+<section id="halo-matter-spectrum">
+<h2>Halo–matter spectrum<a class="headerlink" href="#halo-matter-spectrum" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel_Phm.halo_model_phm(cos,</span> <span class="pre">z,</span> <span class="pre">M_obs,</span> <span class="pre">k=None,</span> <span class="pre">...)</span></code> computes
+<span class="math notranslate nohighlight">\(P_{hm}\)</span> for observed halo bins. <code class="docutils literal notranslate"><span class="pre">M_obs</span></code> gives one mean halo mass per
+bin in <span class="math notranslate nohighlight">\(M_\odot/h\)</span>. If omitted, <code class="docutils literal notranslate"><span class="pre">k</span></code> defaults to the model grid. The
+result is a dictionary whose <code class="docutils literal notranslate"><span class="pre">Phm</span></code> value has shape <code class="docutils literal notranslate"><span class="pre">(n_obs,</span> <span class="pre">n_k)</span></code>.</p>
+</section>
+<section id="halo-auto-spectrum">
+<h2>Halo auto spectrum<a class="headerlink" href="#halo-auto-spectrum" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel_Phh.halo_model_phh(cos,</span> <span class="pre">z,</span> <span class="pre">M_obs,</span> <span class="pre">k=None,</span> <span class="pre">...)</span></code> computes
+the modeled halo auto-spectrum term for each observed halo bin. The returned
+<code class="docutils literal notranslate"><span class="pre">Phh</span></code> array has shape <code class="docutils literal notranslate"><span class="pre">(n_obs,</span> <span class="pre">n_k)</span></code> and represents the two-halo result
+from this function. As shown in the README example, add the constant
+self-pair shot-noise term <span class="math notranslate nohighlight">\(1/\bar n\)</span> when constructing the full
+auto-spectrum. The number density must use the comoving-volume convention
+used by the measurement.</p>
+<p>For complete parameter lists and return fields, inspect the docstrings of
+these functions in the installed version. The model also exposes supporting
+modules listed in <code class="docutils literal notranslate"><span class="pre">hedra.__all__</span></code>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="quickstart.html" class="btn btn-neutral float-left" title="Quick start" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="model.html" class="btn btn-neutral float-right" title="Model structure" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, HEDRA collaboration.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

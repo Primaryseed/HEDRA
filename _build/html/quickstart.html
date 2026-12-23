@@ -1,0 +1,181 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick start &mdash; HEDRA documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=2389946f"></script>
+      <script src="_static/doctools.js?v=888ff710"></script>
+      <script src="_static/sphinx_highlight.js?v=4825356b"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="API reference" href="api.html" />
+    <link rel="prev" title="Installation" href="installation.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            HEDRA
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Quick start</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#units-and-matter-field">Units and matter field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#set-up-a-cosmology-and-compute-p-mm">Set up a cosmology and compute <span class="math notranslate nohighlight">\(P_{mm}\)</span></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#compute-p-hm-and-p-hh">Compute <span class="math notranslate nohighlight">\(P_{hm}\)</span> and <span class="math notranslate nohighlight">\(P_{hh}\)</span></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#runnable-example">Runnable example</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Model structure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="validation.html">Examples and validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="citations.html">Papers and citation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">HEDRA</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Quick start</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/quickstart.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="quick-start">
+<h1>Quick start<a class="headerlink" href="#quick-start" title="Permalink to this heading"></a></h1>
+<p>These examples follow the package README and use HEDRA v0.1.0.</p>
+<section id="units-and-matter-field">
+<h2>Units and matter field<a class="headerlink" href="#units-and-matter-field" title="Permalink to this heading"></a></h2>
+<p>Wavenumber <span class="math notranslate nohighlight">\(k\)</span> is in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and power is in
+<span class="math notranslate nohighlight">\((\mathrm{Mpc}/h)^3\)</span>. The HEDRA matter field consists of cold dark
+matter and baryons (cb). For total matter with massive neutrinos, follow the
+prescription in the README and HEDRA II for combining nonlinear cb power with
+the linear neutrino spectrum.</p>
+</section>
+<section id="set-up-a-cosmology-and-compute-p-mm">
+<h2>Set up a cosmology and compute <span class="math notranslate nohighlight">\(P_{mm}\)</span><a class="headerlink" href="#set-up-a-cosmology-and-compute-p-mm" title="Permalink to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hedra</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span><span class="p">,</span> <span class="n">cosmology</span><span class="p">,</span> <span class="n">halomodel_Pmm</span>
+
+<span class="n">z</span> <span class="o">=</span> <span class="mf">0.5</span>
+<span class="n">k</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">K_HM</span>  <span class="c1"># h/Mpc</span>
+<span class="n">cos</span> <span class="o">=</span> <span class="n">cosmology</span><span class="o">.</span><span class="n">set_cosmos</span><span class="p">(</span>
+    <span class="n">Omegab</span><span class="o">=</span><span class="mf">0.048975</span><span class="p">,</span> <span class="n">Omegac</span><span class="o">=</span><span class="mf">0.260718</span><span class="p">,</span> <span class="n">H0</span><span class="o">=</span><span class="mf">67.66</span><span class="p">,</span> <span class="n">sigma8</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">As</span><span class="o">=</span><span class="mf">2.105e-9</span><span class="p">,</span> <span class="n">ns</span><span class="o">=</span><span class="mf">0.9665</span><span class="p">,</span> <span class="n">w</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">wa</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">mnu</span><span class="o">=</span><span class="mf">0.06</span><span class="p">,</span> <span class="n">z_list</span><span class="o">=</span><span class="p">[</span><span class="n">z</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">arrays</span> <span class="o">=</span> <span class="n">halomodel_Pmm</span><span class="o">.</span><span class="n">compute_state_arrays</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+<span class="n">state</span> <span class="o">=</span> <span class="n">halomodel_Pmm</span><span class="o">.</span><span class="n">state_slice</span><span class="p">(</span><span class="n">arrays</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+<span class="n">Pmm</span> <span class="o">=</span> <span class="n">halomodel_Pmm</span><span class="o">.</span><span class="n">halo_model_pk</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">)[</span><span class="s2">&quot;P_tot&quot;</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>The first call builds an Einasto Fourier-transform table for reuse in the
+same Python process. <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> includes the one-halo and two-halo terms,
+halo–unresolved and unresolved–unresolved terms, and the subhalo term.</p>
+</section>
+<section id="compute-p-hm-and-p-hh">
+<h2>Compute <span class="math notranslate nohighlight">\(P_{hm}\)</span> and <span class="math notranslate nohighlight">\(P_{hh}\)</span><a class="headerlink" href="#compute-p-hm-and-p-hh" title="Permalink to this heading"></a></h2>
+<p>This example selects three bins in <span class="math notranslate nohighlight">\(\log_{10}(M_{\rm vir}/[M_\odot/h])\)</span>
+and derives their mean masses and number densities from the model mass
+function. The default halo selection follows the simulation catalogue
+cleaned using <span class="math notranslate nohighlight">\(R_{\rm id}=2R_{\rm vir}\)</span>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">hedra</span><span class="w"> </span><span class="kn">import</span> <span class="n">halomodel_Phm</span><span class="p">,</span> <span class="n">halomodel_Phh</span>
+
+<span class="n">bins</span> <span class="o">=</span> <span class="p">[(</span><span class="mf">12.5</span><span class="p">,</span> <span class="mi">13</span><span class="p">),</span> <span class="p">(</span><span class="mf">13.5</span><span class="p">,</span> <span class="mi">14</span><span class="p">),</span> <span class="p">(</span><span class="mf">14.5</span><span class="p">,</span> <span class="mi">15</span><span class="p">)]</span>
+<span class="n">logM</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">M_MID</span><span class="p">)</span>
+<span class="n">in_bin</span> <span class="o">=</span> <span class="p">[(</span><span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">logM</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">logM</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">)</span> <span class="k">for</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="n">bins</span><span class="p">]</span>
+<span class="n">nhalo</span> <span class="o">=</span> <span class="n">arrays</span><span class="p">[</span><span class="s2">&quot;nhalo&quot;</span><span class="p">]</span>
+<span class="n">M_obs</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">M_MID</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">weights</span><span class="o">=</span><span class="n">nhalo</span><span class="p">[</span><span class="n">b</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">in_bin</span><span class="p">]</span>
+<span class="n">Phm</span> <span class="o">=</span> <span class="n">halomodel_Phm</span><span class="o">.</span><span class="n">halo_model_phm</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)[</span><span class="s2">&quot;Phm&quot;</span><span class="p">]</span>
+<span class="n">Phh_2h</span> <span class="o">=</span> <span class="n">halomodel_Phh</span><span class="o">.</span><span class="n">halo_model_phh</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">)[</span><span class="s2">&quot;Phh&quot;</span><span class="p">]</span>
+
+<span class="c1"># Add the constant halo self-pair shot-noise term.</span>
+<span class="n">nbar</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">nhalo</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">in_bin</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="mi">3</span>
+<span class="n">Phh</span> <span class="o">=</span> <span class="n">Phh_2h</span> <span class="o">+</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">nbar</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">Pmm</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">Phm</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">Phh</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The output shapes are <code class="docutils literal notranslate"><span class="pre">(80,)</span></code> for <span class="math notranslate nohighlight">\(P_{mm}\)</span> and <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">80)</span></code> for each
+halo spectrum. Rows of the halo spectra correspond to the three mass bins.</p>
+</section>
+<section id="runnable-example">
+<h2>Runnable example<a class="headerlink" href="#runnable-example" title="Permalink to this heading"></a></h2>
+<p>The repository includes <code class="docutils literal notranslate"><span class="pre">validation/v00_demo.ipynb</span></code>. To run it, install
+Jupyter and Matplotlib in the same environment and start Jupyter from the
+<code class="docutils literal notranslate"><span class="pre">validation/</span></code> directory.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="installation.html" class="btn btn-neutral float-left" title="Installation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api.html" class="btn btn-neutral float-right" title="API reference" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, HEDRA collaboration.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
