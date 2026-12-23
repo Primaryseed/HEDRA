@@ -83,13 +83,15 @@ def obs_halos(cos, z, M_obs):
     return {'nu_ein': nu_out, 'M_ein': M_out}
 
 
-def halo_model_phh(cos, z, M_obs, k=None, rid_factor=2.0, hh_backend='spt',
+def halo_model_phh(k, state, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
                    bridge_amp_norm='spt', bridge_r_switch=8.0,
                    bhh_params=None):
     """Halo auto power spectrum P_hh(k) for observed halo bins.
 
     Parameters
     ----------
+    state : dict from halomodel_Pmm.state_slice()
+        Shared halo state for the cosmology and redshift being evaluated.
     cos : Cosmology
     z : float
     M_obs : array-like (n_obs,)
@@ -115,6 +117,8 @@ def halo_model_phh(cos, z, M_obs, k=None, rid_factor=2.0, hh_backend='spt',
     """
     if k is None:
         k = cfg.K_HM
+    if 'z' not in state or not np.isclose(float(state['z']), float(z)):
+        raise ValueError("state['z'] must match z")
     k = np.asarray(k, dtype=float)
     M_obs = np.atleast_1d(np.asarray(M_obs, dtype=float))
     if bhh_params is None:

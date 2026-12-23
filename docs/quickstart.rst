@@ -13,7 +13,7 @@ prescription in the README and HEDRA II for combining nonlinear cb power with
 the linear neutrino spectrum.
 
 Set up a cosmology and compute :math:`P_{mm}`
---------------------------------------------
+---------------------------------------------
 
 .. code-block:: python
 
@@ -35,7 +35,7 @@ same Python process. ``P_tot`` includes the one-halo and two-halo terms,
 halo--unresolved and unresolved--unresolved terms, and the subhalo term.
 
 Compute :math:`P_{hm}` and :math:`P_{hh}`
-----------------------------------------
+------------------------------------------
 
 This example selects three bins in :math:`\log_{10}(M_{\rm vir}/[M_\odot/h])`
 and derives their mean masses and number densities from the model mass
@@ -51,8 +51,8 @@ cleaned using :math:`R_{\rm id}=2R_{\rm vir}`.
    in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
    nhalo = arrays["nhalo"]
    M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
-   Phm = halomodel_Phm.halo_model_phm(cos, z, M_obs, k=k)["Phm"]
-   Phh_2h = halomodel_Phh.halo_model_phh(cos, z, M_obs, k=k)["Phh"]
+   Phm = halomodel_Phm.halo_model_phm(k, state, cos, z, M_obs)["Phm"]
+   Phh_2h = halomodel_Phh.halo_model_phh(k, state, cos, z, M_obs)["Phh"]
 
    # Add the constant halo self-pair shot-noise term.
    nbar = np.array([nhalo[b].sum() for b in in_bin]) / (1 + z)**3

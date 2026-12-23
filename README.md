@@ -85,13 +85,13 @@ logM = np.log10(config.M_MID)
 in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
 nhalo = arrays["nhalo"]  # physical number density per fine mass bin
 M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
-Phm = halomodel_Phm.halo_model_phm(cos, z, M_obs, k=k)["Phm"]
+Phm = halomodel_Phm.halo_model_phm(k, state, cos, z, M_obs)["Phm"]
 ```
 
 ### Halo auto spectrum
 
 ```python
-Phh_2h = halomodel_Phh.halo_model_phh(cos, z, M_obs, k=k)["Phh"]
+Phh_2h = halomodel_Phh.halo_model_phh(k, state, cos, z, M_obs)["Phh"]
 
 # Only the halo auto spectrum has a one-halo term from halo self-pairs.
 # This shot noise is constant in k. Use the comoving density of each bin.

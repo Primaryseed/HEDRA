@@ -2,8 +2,8 @@
 
     P_hm(k|M_obs) = P_1h + P_2h + P_hu
 
-    model halos: halo state from
-        `halomodel_Pmm.compute_state_arrays(cos, z)`, sliced to the 45-bin
+    model halos: halo state supplied by the caller from
+        `halomodel_Pmm.state_slice(...)`, sliced to the 45-bin
         mass grid log10(M_mid) in [11.5, 16.0] (0.1 dex), with
         R_id = rid_factor * R_vir * (1+z)  (default rid_factor = 2.0)
     P_1h(k|M_obs) = u_obs(k) / rho_cb * (1+z)^3
@@ -45,44 +45,38 @@ from hedra import perturbation as pt
 from hedra import halomodel_Pmm as hm
 
 
-def phm_state_slice(state_arrays, z, log_M_lo=11.5, log_M_hi=16.0,
+def phm_state_slice(state, z=None, log_M_lo=11.5, log_M_hi=16.0,
                     rid_factor=2.0):
-    """Build the Phm halo-state dict from `compute_state_arrays` output.
+    """Select the model-halo mass range used by Phm from a halo state.
 
     Applies the log10(M_mid) window [log_M_lo, log_M_hi] (default 11.5-16,
     45 bins), sets R_id = rid_factor * R_vir * (1+z) (default 2.0 = the
     halo-catalog cleaning radius of the measured P_hm), filters invalid bins.
     """
-    M_mid = cfg.M_MID
+    z = float(state['z'] if z is None else z)
+    M_mid = np.asarray(state['M_mid'])
     logM = np.log10(M_mid)
     mask = (logM >= log_M_lo) & (logM <= log_M_hi)
-    state = {
-        'z': float(z),
-        'M_mid': M_mid[mask],
-        'nhalo': state_arrays['nhalo'][mask],
-        'bias': state_arrays['bias'][mask],
-        'R_vir': state_arrays['R_vir'][mask],
-        'r_s': state_arrays['r_s'][mask],
-        'rho_s': state_arrays['rho_s'][mask],
-        'alpha': state_arrays['alpha_mid'][mask],
-        'M_ein_mid': state_arrays['M_ein_mid'][mask],
-        'nu_ein_mid': state_arrays['nu_ein_mid'][mask],
-        'dlnnu_ein': state_arrays['dlnnu_ein'][mask],
-        'rho_cb': float(state_arrays['rho_cb']),
-    }
-    state['R_id'] = rid_factor * state['R_vir'] * (1.0 + float(z))
+    state_phm = {'z': z}
+    for key in ('M_mid', 'nhalo', 'bias', 'R_vir', 'r_s', 'rho_s',
+                'M_ein_mid', 'nu_ein_mid', 'dlnnu_ein'):
+        state_phm[key] = np.asarray(state[key])[mask]
+    alpha = state['alpha'] if 'alpha' in state else state['alpha_mid']
+    state_phm['alpha'] = np.asarray(alpha)[mask]
+    state_phm['rho_cb'] = float(state['rho_cb'])
+    state_phm['R_id'] = rid_factor * state_phm['R_vir'] * (1.0 + z)
 
-    valid = (np.isfinite(state['M_mid'] + state['nhalo'] + state['bias']
-                         + state['R_vir'] + state['R_id'] + state['r_s']
-                         + state['rho_s'] + state['alpha']
-                         + state['M_ein_mid'] + state['nu_ein_mid']
-                         + state['dlnnu_ein'])
-             & (state['M_ein_mid'] > 0) & (state['dlnnu_ein'] > 0)
-             & (state['nhalo'] >= 0))
+    valid = (np.isfinite(state_phm['M_mid'] + state_phm['nhalo'] + state_phm['bias']
+                         + state_phm['R_vir'] + state_phm['R_id'] + state_phm['r_s']
+                         + state_phm['rho_s'] + state_phm['alpha']
+                         + state_phm['M_ein_mid'] + state_phm['nu_ein_mid']
+                         + state_phm['dlnnu_ein'])
+             & (state_phm['M_ein_mid'] > 0) & (state_phm['dlnnu_ein'] > 0)
+             & (state_phm['nhalo'] >= 0))
     for key in ['M_mid', 'nhalo', 'bias', 'R_vir', 'R_id', 'r_s', 'rho_s',
                 'alpha', 'M_ein_mid', 'nu_ein_mid', 'dlnnu_ein']:
-        state[key] = state[key][valid]
-    return state
+        state_phm[key] = state_phm[key][valid]
+    return state_phm
 
 
 def _obs_halo(cos, z, M_obs):
@@ -147,18 +141,19 @@ def phm_one_bin(cos, z, k, state, rho_tilde_model, P_eff, amp, P_lin_k,
             'b_obs': b_obs, 'f_unr_eff': f_unr_eff}
 
 
-def halo_model_phm(cos, z, M_obs, k=None, log_M_lo=11.5, log_M_hi=16.0,
+def halo_model_phm(k, state, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
                    rid_factor=2.0, hh_backend='spt', bridge_amp_norm='spt',
                    bridge_r_switch=8.0, f_unr_k_win=(1e-2, 1e-1)):
     """Halo-matter cross power spectrum P_hm(k) for observed halo bins.
 
     Parameters
     ----------
+    k : array, optional  [h/Mpc]; defaults to cfg.K_HM.
+    state : dict from halomodel_Pmm.state_slice()
     cos : Cosmology
     z : float
     M_obs : array-like (n_obs,)
         Mean halo masses of the observed bins [M_sun / h].
-    k : array, optional  [h/Mpc]; default cfg.K_HM.
     log_M_lo, log_M_hi : float
         Model-halo mass window on log10(M / (M_sun/h)); default 11.5-16.0
         (45 bins, 0.1 dex).
@@ -185,9 +180,10 @@ def halo_model_phm(cos, z, M_obs, k=None, log_M_lo=11.5, log_M_hi=16.0,
     n_obs = len(M_obs)
     n_k = len(k)
 
-    # state first on the initial CAMB table (kmax = 10 h)
-    state = phm_state_slice(hm.compute_state_arrays(cos, z), z,
-                            log_M_lo, log_M_hi, rid_factor)
+    if 'z' not in state or not np.isclose(float(state['z']), float(z)):
+        raise ValueError("state['z'] must match z")
+    # Select the model-halo range required for this spectrum.
+    state = phm_state_slice(state, z, log_M_lo, log_M_hi, rid_factor)
 
     # 2-halo backbone (upgrades the CAMB table to kmax = 50 h via P_lin)
     r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
