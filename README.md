@@ -29,13 +29,16 @@ The shaded regions mark where HEDRA/KUN is within ±5% of unity.*
 
 ## Installation
 
-With **Python 3.11 or later**, run the following from the repository root.
+HEDRA requires **Python 3.11 or later**.
 
 ```bash
-python -m pip install -e .
+git clone https://github.com/Primaryseed/HEDRA.git
+cd HEDRA
+python -m pip install .
 ```
 
 This installs HEDRA and its dependencies (NumPy, SciPy, CAMB, hankl and FAST-PT).
+For development, use `python -m pip install -e .` instead of the last command.
 
 ## Quick start
 
@@ -66,7 +69,7 @@ Pmm = halomodel_Pmm.halo_model_pk(k, state, cos, z)["P_tot"]
 ```
 
 The first call builds an Einasto Fourier transform table for reuse in the
-same Python process. The result key `P_tot` includes the one-halo and
+same Python process. The full model spectrum $P_{\rm tot}$ includes the one-halo and
 two-halo terms, the halo–unresolved and unresolved–unresolved terms,
 and the subhalo contribution.
 
@@ -98,7 +101,7 @@ Phh = Phh_1h + Phh_2h
 print(Pmm.shape, Phm.shape, Phh.shape)
 ```
 
-This prints `(80,) (3, 80) (3, 80)`. Each row of `Phm` and `Phh` corresponds
+This prints `(80,) (3, 80) (3, 80)`. Each row of $P_{\rm hm}$ and $P_{\rm hh}$ corresponds
 to one mass bin. This example computes both mean masses and number densities
 from the model mass function.
 
@@ -113,11 +116,11 @@ Matplotlib in the same environment and start Jupyter from `validation/`.
 Across the KUN simulation suite, HEDRA II reports the following results
 for $w_0w_a\mathrm{CDM}$ cosmologies with massive neutrinos.
 
-| Spectrum | Redshift | $k$ in $h/\mathrm{Mpc}$ | Agreement with simulations |
+| Spectrum | Redshift | $k$ in $h/\mathrm{Mpc}$ | RMS error |
 | --- | --- | --- | --- |
-| Matter–matter | $0 \leq z \leq 3$ | $0.01$–$10$ | 2.52% RMS error |
-| Halo–matter | $0 \leq z \leq 3$ | $k < 3$ | About 10% accuracy |
-| Halo–halo | $0 \leq z \leq 1$ | $k < 3$ | About 10% accuracy |
+| Matter–matter $P_{\rm mm}$ | $0 \leq z \leq 3$ | $0.01$–$10$ | 2.52% |
+| Halo–matter $P_{\rm hm}$ | $0 \leq z \leq 3$ | $0.01 \leq k < 3$ | 4.03% |
+| Halo–halo $P_{\rm hh}$ | $0 \leq z \leq 1$ | $0.01 \leq k < 3$ | 6.71% |
 
 <details>
 <summary>Reproducing independent redshift snapshots</summary>
