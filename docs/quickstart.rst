@@ -18,7 +18,7 @@ Set up a cosmology and compute :math:`P_{mm}`
 .. code-block:: python
 
    import numpy as np
-   from hedra import config, cosmology, halomodel_Pmm
+   from hedra import config, cosmology, ingredients, halomodel
 
    z = 0.5
    k = config.K_HM  # h/Mpc
@@ -26,9 +26,8 @@ Set up a cosmology and compute :math:`P_{mm}`
        Omegab=0.048975, Omegac=0.260718, H0=67.66, sigma8=None,
        As=2.105e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06, z_list=[z],
    )
-   arrays = halomodel_Pmm.compute_ingredients_arrays(cos, z)
-   ingredients = halomodel_Pmm.ingredients_slice(arrays, z)
-   Pmm = halomodel_Pmm.halo_model_pk(k, ingredients, cos, z)["P_tot"]
+   ing = ingredients.compute(cos, z)
+   Pmm = halomodel.pmm(k, ing, cos, z)["P_tot"]
 
 The first call builds an Einasto Fourier-transform table for reuse in the
 same Python process. ``P_tot`` includes the one-halo and two-halo terms,
@@ -44,15 +43,13 @@ cleaned using :math:`R_{\rm id}=2R_{\rm vir}`.
 
 .. code-block:: python
 
-   from hedra import halomodel_Phm, halomodel_Phh
-
    bins = [(12.5, 13), (13.5, 14), (14.5, 15)]
-   logM = np.log10(config.M_MID)
+   logM = np.log10(ing["M_mid"])
    in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
-   nhalo = arrays["nhalo"]
-   M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
-   Phm = halomodel_Phm.halo_model_phm(k, ingredients, cos, z, M_obs)["Phm"]
-   Phh_2h = halomodel_Phh.halo_model_phh(k, ingredients, cos, z, M_obs)["Phh"]
+   nhalo = ing["nhalo"]
+   M_obs = [np.average(ing["M_mid"][b], weights=nhalo[b]) for b in in_bin]
+   Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
+   Phh_2h = halomodel.phh(k, ing, cos, z, M_obs)["Phh"]
 
    # Add the constant halo self-pair shot-noise term.
    nbar = np.array([nhalo[b].sum() for b in in_bin]) / (1 + z)**3

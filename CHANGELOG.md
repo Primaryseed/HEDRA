@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- All three spectra take `(k, ingredients, cos, z)`, followed by `M_obs`
-  for the halo spectra. Replace the `state=` keyword and Pmm result key
-  `"state"` with `ingredients=` and `"ingredients"`.
-- Rename `compute_state_arrays`, `state_slice` and `phm_state_slice` to
-  `compute_ingredients_arrays`, `ingredients_slice` and `phm_ingredients_slice`.
+- Build shared inputs with `ingredients.compute(cos, z)`. For the full grid
+  use `ingredients.compute_arrays` followed by `ingredients.select`.
+- Replace the three `halomodel_P*` modules with `halomodel.pmm`,
+  `halomodel.phm` and `halomodel.phh`. All take `(k, ingredients, cos, z)`,
+  followed by `M_obs` for the halo spectra. The Pmm result key `state`
+  is now `ingredients`. Subhalo routines moved to `halomodel.subhalo`.
 
 ## 0.1.0 — 2026-12-17
 

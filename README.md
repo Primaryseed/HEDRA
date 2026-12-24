@@ -54,7 +54,7 @@ by their respective matter fractions and square the sum.
 
 ```python
 import numpy as np
-from hedra import config, cosmology, halomodel_Pmm, halomodel_Phm, halomodel_Phh
+from hedra import config, cosmology, ingredients, halomodel
 
 z = 0.5
 k = config.K_HM  # h/Mpc
@@ -63,9 +63,8 @@ cos = cosmology.set_cosmos(
     As=2.105e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06, z_list=[z],
 )
 
-arrays = halomodel_Pmm.compute_ingredients_arrays(cos, z)
-ingredients = halomodel_Pmm.ingredients_slice(arrays, z)
-Pmm = halomodel_Pmm.halo_model_pk(k, ingredients, cos, z)["P_tot"]
+ing = ingredients.compute(cos, z)
+Pmm = halomodel.pmm(k, ing, cos, z)["P_tot"]
 ```
 
 The first call builds an Einasto Fourier transform table for reuse in the
@@ -81,17 +80,17 @@ the simulation catalogue cleaned using $R_{\rm id}=2R_{\rm vir}$.
 ```python
 # Use the three log10(Mvir / [Msun/h]) bins shown above.
 bins = [(12.5, 13), (13.5, 14), (14.5, 15)]
-logM = np.log10(config.M_MID)
+logM = np.log10(ing["M_mid"])
 in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
-nhalo = arrays["nhalo"]  # physical number density per fine mass bin
-M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
-Phm = halomodel_Phm.halo_model_phm(k, ingredients, cos, z, M_obs)["Phm"]
+nhalo = ing["nhalo"]  # physical number density per fine mass bin
+M_obs = [np.average(ing["M_mid"][b], weights=nhalo[b]) for b in in_bin]
+Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
 ```
 
 ### Halo auto spectrum
 
 ```python
-Phh_2h = halomodel_Phh.halo_model_phh(k, ingredients, cos, z, M_obs)["Phh"]
+Phh_2h = halomodel.phh(k, ing, cos, z, M_obs)["Phh"]
 
 # Only the halo auto spectrum has a one-halo term from halo self-pairs.
 # This shot noise is constant in k. Use the comoving density of each bin.
