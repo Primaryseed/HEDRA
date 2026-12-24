@@ -1,19 +1,12 @@
 Quick start
 ===========
 
-These examples follow the package README and use HEDRA v0.1.0.
+Compute three spectra
+---------------------
 
-Units and matter field
-----------------------
-
-Wavenumber :math:`k` is in :math:`h/\mathrm{Mpc}` and power is in
-:math:`(\mathrm{Mpc}/h)^3`. The HEDRA matter field consists of cold dark
-matter and baryons (cb). For total matter with massive neutrinos, follow the
-prescription in the README and HEDRA II for combining nonlinear cb power with
-the linear neutrino spectrum.
-
-Set up a cosmology and compute :math:`P_{mm}`
----------------------------------------------
+Set the cosmology and redshift once. The halo spectra take the mean
+virial mass of each observed bin in :math:`M_\odot/h`. Replace the three
+example masses below with your catalogue values.
 
 .. code-block:: python
 
@@ -26,42 +19,36 @@ Set up a cosmology and compute :math:`P_{mm}`
        Omegab=0.048975, Omegac=0.260718, H0=67.66, sigma8=None,
        As=2.105e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06, z_list=[z],
    )
+
+   M_obs = np.array([1e13, 1e14, 5e14])  # Msun/h
    ing = ingredients.compute(cos, z)
+
    Pmm = halomodel.pmm(k, ing, cos, z)["P_tot"]
+   Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
+   hh = halomodel.phh(k, ing, cos, z, M_obs)
+   Phh_2h = hh["Phh"]
 
-The first call builds an Einasto Fourier-transform table for reuse in the
-same Python process. ``P_tot`` includes the one-halo and two-halo terms,
-halo--unresolved and unresolved--unresolved terms, and the subhalo term.
+The first call builds a reusable Einasto Fourier table. The default grid
+has 80 comoving wavenumbers in :math:`h/\mathrm{Mpc}`. Power is in
+:math:`(\mathrm{Mpc}/h)^3`.
 
-Compute :math:`P_{hm}` and :math:`P_{hh}`
-------------------------------------------
+* ``Pmm`` has shape ``(80,)`` and includes substructure.
+* ``Phm`` and ``Phh_2h`` have shape ``(3, 80)``. Rows follow the order of
+  ``M_obs``. The halo auto result is the two-halo contribution.
 
-This example selects three bins in :math:`\log_{10}(M_{\rm vir}/[M_\odot/h])`
-and derives their mean masses and number densities from the model mass
-function. The default halo selection follows the simulation catalogue
-cleaned using :math:`R_{\rm id}=2R_{\rm vir}`.
+For a different catalogue cleaning factor, pass the same ``rid_factor``
+to both halo spectra. The default is 2.
+
+Inspect the ingredients
+-----------------------
 
 .. code-block:: python
 
-   bins = [(12.5, 13), (13.5, 14), (14.5, 15)]
-   logM = np.log10(ing["M"])
-   in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
-   nhalo = ing["nhalo"]
-   M_obs = [np.average(ing["M"][b], weights=nhalo[b]) for b in in_bin]
-   Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
-   Phh_2h = halomodel.phh(k, ing, cos, z, M_obs)["Phh"]
+   print(ing["f_halo"], ing["F_halo"])
+   P_hat = ingredients.p_hat(cos, z, k)
+   P_exc_hat = ingredients.p_exc_hat(cos, z, k, hh["R_ex"])
+   np.testing.assert_allclose(Phh_2h, hh["b_sq"][:, None] * (P_hat - P_exc_hat))
 
-   # Add the constant halo self-pair shot-noise term.
-   nbar = np.array([nhalo[b].sum() for b in in_bin]) / (1 + z)**3
-   Phh = Phh_2h + 1.0 / nbar[:, None]
-   print(Pmm.shape, Phm.shape, Phh.shape)
-
-The output shapes are ``(80,)`` for :math:`P_{mm}` and ``(3, 80)`` for each
-halo spectrum. Rows of the halo spectra correspond to the three mass bins.
-
-Runnable example
-----------------
-
-The repository includes ``validation/v00_demo.ipynb``. To run it, install
-Jupyter and Matplotlib in the same environment and start Jupyter from the
-``validation/`` directory.
+The first two numbers are the resolved mass fraction and the bias-weighted
+clustering fraction. See :doc:`api` for individual components and
+:doc:`validation` for a comparison with simulated spectra.

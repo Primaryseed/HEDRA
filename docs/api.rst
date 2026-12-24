@@ -1,9 +1,8 @@
 API reference
 =============
 
-The following functions form the main user-facing interface demonstrated by
-the package README. Arguments and returned values are summarized from the
-implementation in HEDRA v0.1.0.
+Use ``from hedra import cosmology, ingredients, halomodel`` throughout.
+The examples continue from :doc:`quickstart`.
 
 Cosmology
 ---------
@@ -14,7 +13,7 @@ densities ``Omegab`` and ``Omegac`` are density parameters, ``H0`` is in
 km/s/Mpc, and ``mnu`` is the summed neutrino mass in eV. ``z_list`` can be
 used to pre-compute power spectra at requested redshifts.
 
-Halo ingredients and matter power
+Shared halo ingredients
 ---------------------------------
 
 Use ``ing = hedra.ingredients.compute(cos, z)`` once per cosmology and
@@ -41,26 +40,11 @@ The selected dictionary contains these fields in order.
 * ``cos`` references the input cosmology object and ``z`` records the redshift.
   Use the same cosmology and redshift for all spectrum calls.
 
-The integration limits follow the simulation calibration in config.
-Phm inherits these limits. Pass optional Phm controls by keyword.
-
-Only the full grid retains ``dlnnu_ein``. Matter power uses a fitted depletion
-radius internally. For both halo spectra set ``rid_factor`` to the catalog
-cleaning factor (default 2). The halo--matter result includes the effective
-coupling ``F_unr_eff`` for each observed bin. The scalar ``f_unr`` retains
-the global mass fraction. The per-bin effective bias ``b_unr`` equals
-``F_unr_eff / f_unr`` for positive mass fractions and NaN otherwise.
-Closure uses output samples strictly between 0.01 and 0.1 h/Mpc by default.
-If none qualify, the estimator uses the same window on ``config.K_HM``.
-If both windows are empty, the call raises ValueError.
+The calibrated integration range is 11.5 to 16 in log10 virial mass.
+Only the full grid retains ``dlnnu_ein``. After changing abundances or biases
+in the full arrays, call ``select`` again to update both fractions.
 
 Use ``hedra.ingredients.compute_rho_tilde(ing, k)`` for Fourier profiles.
-
-``hedra.halomodel.pmm(k, ing, cos, z)`` accepts ``k`` in :math:`h/\mathrm{Mpc}` and returns a
-dictionary. Its ``P_tot`` entry is the sum of ``P_1h``, ``P_2h``, ``P_hu``,
-``P_uu``, and ``P_sub``. Optional controls include the perturbation-theory
-backends ``hu_backend`` and ``uu_backend``, each documented
-in the function's Python docstring.
 
 Unit halo power
 ---------------
@@ -91,6 +75,18 @@ and may differ slightly in numerical integration.
    exc = ingredients.p_exc_hat(cos, z, k, hh["R_ex"])
    Phh_2h = hh["b_sq"][:, None] * (ingredients.p_hat(cos, z, k) - exc)
 
+Matter spectrum
+---------------
+
+``hedra.halomodel.pmm(k, ing, cos, z)`` accepts ``k`` in :math:`h/\mathrm{Mpc}` and returns a
+dictionary. Its ``P_tot`` entry is the sum of ``P_1h``, ``P_2h``, ``P_hu``,
+``P_uu``, and ``P_sub``. Optional controls include the perturbation-theory
+backends ``hu_backend`` and ``uu_backend``, each documented
+in the function's Python docstring.
+
+The subhalo amplitude ``A_sub`` is already included in ``P_sub``.
+The ``P_hu`` field includes both cross terms.
+
 Halo--matter spectrum
 ---------------------
 
@@ -99,20 +95,26 @@ Halo--matter spectrum
 bin in :math:`M_\odot/h`. Pass ``k=None`` to use the model grid. The result is
 a dictionary whose ``Phm`` value has shape ``(n_obs, n_k)``.
 
+The halo--matter result includes the effective
+coupling ``F_unr_eff`` for each observed bin. The scalar ``f_unr`` retains
+the global mass fraction. The per-bin effective bias ``b_unr`` equals
+``F_unr_eff / f_unr`` for positive mass fractions and NaN otherwise.
+Closure uses output samples strictly between 0.01 and 0.1 h/Mpc by default.
+If none qualify, the estimator uses the same window on ``config.K_HM``.
+If both windows are empty, the call raises ValueError.
+
 Halo auto spectrum
 ------------------
 
-``hedra.halomodel.phh(k, ing, cos, z, M_obs, ...)`` computes
-the modeled halo auto-spectrum term for each observed halo bin. The returned
-``Phh`` array has shape ``(n_obs, n_k)`` and represents the two-halo result
-from this function. As shown in the README example, add the constant
-self-pair shot-noise term :math:`1/\bar n` when constructing the full
-auto-spectrum. The number density must use the comoving-volume convention
-used by the measurement. This module checks that ``ing`` was computed for the
-requested redshift. Its observed-halo bias and exclusion ingredients are
-computed from ``cos``, ``z``, and ``M_obs`` because they do not use the
-mass-grid ingredients in ``ing``.
+``hedra.halomodel.phh(k, ing, cos, z, M_obs)`` returns the two-halo spectrum
+in ``Phh`` with shape ``(n_obs, n_k)``. The model evaluates ``bhh`` and
+``R_ex`` at the supplied mean masses. Use the same ``rid_factor`` as for Phm.
 
-For complete parameter lists and return fields, inspect the docstrings of
-these functions in the installed version. The model also exposes supporting
-modules listed in ``hedra.__all__``.
+When comparing with a spectrum that includes Poisson shot noise, use
+the comoving number density of each catalogue bin. For example, for
+three bins in the order used in :doc:`quickstart`,
+
+.. code-block:: python
+
+   nbar = np.array([1e-3, 1e-4, 1e-5])  # illustrative densities in (h/Mpc)^3
+   Phh = hh["Phh"] + 1.0 / nbar[:, None]

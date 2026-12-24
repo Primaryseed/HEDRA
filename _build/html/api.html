@@ -13,7 +13,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=2389946f"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=fe6ae0ad"></script>
       <script src="_static/doctools.js?v=888ff710"></script>
       <script src="_static/sphinx_highlight.js?v=4825356b"></script>
       <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -49,9 +49,10 @@
 <li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quick start</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#cosmology">Cosmology</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#halo-ingredients-and-matter-power">Halo ingredients and matter power</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#shared-halo-ingredients">Shared halo ingredients</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-halo-power">Unit halo power</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-halo-exclusion">Unit halo exclusion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#matter-spectrum">Matter spectrum</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-matter-spectrum">Halo–matter spectrum</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-auto-spectrum">Halo auto spectrum</a></li>
 </ul>
@@ -87,9 +88,8 @@
              
   <section id="api-reference">
 <h1>API reference<a class="headerlink" href="#api-reference" title="Permalink to this heading"></a></h1>
-<p>The following functions form the main user-facing interface demonstrated by
-the package README. Arguments and returned values are summarized from the
-implementation in HEDRA v0.1.0.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">hedra</span> <span class="pre">import</span> <span class="pre">cosmology,</span> <span class="pre">ingredients,</span> <span class="pre">halomodel</span></code> throughout.
+The examples continue from <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>.</p>
 <section id="cosmology">
 <h2>Cosmology<a class="headerlink" href="#cosmology" title="Permalink to this heading"></a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">hedra.cosmology.set_cosmos(...)</span></code> configures and returns a <code class="docutils literal notranslate"><span class="pre">Cosmology</span></code>
@@ -98,8 +98,8 @@ densities <code class="docutils literal notranslate"><span class="pre">Omegab</s
 km/s/Mpc, and <code class="docutils literal notranslate"><span class="pre">mnu</span></code> is the summed neutrino mass in eV. <code class="docutils literal notranslate"><span class="pre">z_list</span></code> can be
 used to pre-compute power spectra at requested redshifts.</p>
 </section>
-<section id="halo-ingredients-and-matter-power">
-<h2>Halo ingredients and matter power<a class="headerlink" href="#halo-ingredients-and-matter-power" title="Permalink to this heading"></a></h2>
+<section id="shared-halo-ingredients">
+<h2>Shared halo ingredients<a class="headerlink" href="#shared-halo-ingredients" title="Permalink to this heading"></a></h2>
 <p>Use <code class="docutils literal notranslate"><span class="pre">ing</span> <span class="pre">=</span> <span class="pre">hedra.ingredients.compute(cos,</span> <span class="pre">z)</span></code> once per cosmology and
 redshift. Pass this dictionary to all three spectra. Observed masses
 are supplied separately to the two halo spectra.</p>
@@ -123,23 +123,10 @@ remains visible, so the two clustering fractions then sum to more than one.</p><
 <li><p><code class="docutils literal notranslate"><span class="pre">cos</span></code> references the input cosmology object and <code class="docutils literal notranslate"><span class="pre">z</span></code> records the redshift.
 Use the same cosmology and redshift for all spectrum calls.</p></li>
 </ul>
-<p>The integration limits follow the simulation calibration in config.
-Phm inherits these limits. Pass optional Phm controls by keyword.</p>
-<p>Only the full grid retains <code class="docutils literal notranslate"><span class="pre">dlnnu_ein</span></code>. Matter power uses a fitted depletion
-radius internally. For both halo spectra set <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code> to the catalog
-cleaning factor (default 2). The halo–matter result includes the effective
-coupling <code class="docutils literal notranslate"><span class="pre">F_unr_eff</span></code> for each observed bin. The scalar <code class="docutils literal notranslate"><span class="pre">f_unr</span></code> retains
-the global mass fraction. The per-bin effective bias <code class="docutils literal notranslate"><span class="pre">b_unr</span></code> equals
-<code class="docutils literal notranslate"><span class="pre">F_unr_eff</span> <span class="pre">/</span> <span class="pre">f_unr</span></code> for positive mass fractions and NaN otherwise.
-Closure uses output samples strictly between 0.01 and 0.1 h/Mpc by default.
-If none qualify, the estimator uses the same window on <code class="docutils literal notranslate"><span class="pre">config.K_HM</span></code>.
-If both windows are empty, the call raises ValueError.</p>
+<p>The calibrated integration range is 11.5 to 16 in log10 virial mass.
+Only the full grid retains <code class="docutils literal notranslate"><span class="pre">dlnnu_ein</span></code>. After changing abundances or biases
+in the full arrays, call <code class="docutils literal notranslate"><span class="pre">select</span></code> again to update both fractions.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">hedra.ingredients.compute_rho_tilde(ing,</span> <span class="pre">k)</span></code> for Fourier profiles.</p>
-<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.pmm(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z)</span></code> accepts <code class="docutils literal notranslate"><span class="pre">k</span></code> in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and returns a
-dictionary. Its <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> entry is the sum of <code class="docutils literal notranslate"><span class="pre">P_1h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_2h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_hu</span></code>,
-<code class="docutils literal notranslate"><span class="pre">P_uu</span></code>, and <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>. Optional controls include the perturbation-theory
-backends <code class="docutils literal notranslate"><span class="pre">hu_backend</span></code> and <code class="docutils literal notranslate"><span class="pre">uu_backend</span></code>, each documented
-in the function’s Python docstring.</p>
 </section>
 <section id="unit-halo-power">
 <h2>Unit halo power<a class="headerlink" href="#unit-halo-power" title="Permalink to this heading"></a></h2>
@@ -166,28 +153,42 @@ and may differ slightly in numerical integration.</p>
 </pre></div>
 </div>
 </section>
+<section id="matter-spectrum">
+<h2>Matter spectrum<a class="headerlink" href="#matter-spectrum" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.pmm(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z)</span></code> accepts <code class="docutils literal notranslate"><span class="pre">k</span></code> in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and returns a
+dictionary. Its <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> entry is the sum of <code class="docutils literal notranslate"><span class="pre">P_1h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_2h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_hu</span></code>,
+<code class="docutils literal notranslate"><span class="pre">P_uu</span></code>, and <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>. Optional controls include the perturbation-theory
+backends <code class="docutils literal notranslate"><span class="pre">hu_backend</span></code> and <code class="docutils literal notranslate"><span class="pre">uu_backend</span></code>, each documented
+in the function’s Python docstring.</p>
+<p>The subhalo amplitude <code class="docutils literal notranslate"><span class="pre">A_sub</span></code> is already included in <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>.
+The <code class="docutils literal notranslate"><span class="pre">P_hu</span></code> field includes both cross terms.</p>
+</section>
 <section id="halo-matter-spectrum">
 <h2>Halo–matter spectrum<a class="headerlink" href="#halo-matter-spectrum" title="Permalink to this heading"></a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.phm(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z,</span> <span class="pre">M_obs,</span> <span class="pre">...)</span></code> computes
 <span class="math notranslate nohighlight">\(P_{hm}\)</span> for observed halo bins. <code class="docutils literal notranslate"><span class="pre">M_obs</span></code> gives one mean halo mass per
 bin in <span class="math notranslate nohighlight">\(M_\odot/h\)</span>. Pass <code class="docutils literal notranslate"><span class="pre">k=None</span></code> to use the model grid. The result is
 a dictionary whose <code class="docutils literal notranslate"><span class="pre">Phm</span></code> value has shape <code class="docutils literal notranslate"><span class="pre">(n_obs,</span> <span class="pre">n_k)</span></code>.</p>
+<p>The halo–matter result includes the effective
+coupling <code class="docutils literal notranslate"><span class="pre">F_unr_eff</span></code> for each observed bin. The scalar <code class="docutils literal notranslate"><span class="pre">f_unr</span></code> retains
+the global mass fraction. The per-bin effective bias <code class="docutils literal notranslate"><span class="pre">b_unr</span></code> equals
+<code class="docutils literal notranslate"><span class="pre">F_unr_eff</span> <span class="pre">/</span> <span class="pre">f_unr</span></code> for positive mass fractions and NaN otherwise.
+Closure uses output samples strictly between 0.01 and 0.1 h/Mpc by default.
+If none qualify, the estimator uses the same window on <code class="docutils literal notranslate"><span class="pre">config.K_HM</span></code>.
+If both windows are empty, the call raises ValueError.</p>
 </section>
 <section id="halo-auto-spectrum">
 <h2>Halo auto spectrum<a class="headerlink" href="#halo-auto-spectrum" title="Permalink to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.phh(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z,</span> <span class="pre">M_obs,</span> <span class="pre">...)</span></code> computes
-the modeled halo auto-spectrum term for each observed halo bin. The returned
-<code class="docutils literal notranslate"><span class="pre">Phh</span></code> array has shape <code class="docutils literal notranslate"><span class="pre">(n_obs,</span> <span class="pre">n_k)</span></code> and represents the two-halo result
-from this function. As shown in the README example, add the constant
-self-pair shot-noise term <span class="math notranslate nohighlight">\(1/\bar n\)</span> when constructing the full
-auto-spectrum. The number density must use the comoving-volume convention
-used by the measurement. This module checks that <code class="docutils literal notranslate"><span class="pre">ing</span></code> was computed for the
-requested redshift. Its observed-halo bias and exclusion ingredients are
-computed from <code class="docutils literal notranslate"><span class="pre">cos</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>, and <code class="docutils literal notranslate"><span class="pre">M_obs</span></code> because they do not use the
-mass-grid ingredients in <code class="docutils literal notranslate"><span class="pre">ing</span></code>.</p>
-<p>For complete parameter lists and return fields, inspect the docstrings of
-these functions in the installed version. The model also exposes supporting
-modules listed in <code class="docutils literal notranslate"><span class="pre">hedra.__all__</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.phh(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z,</span> <span class="pre">M_obs)</span></code> returns the two-halo spectrum
+in <code class="docutils literal notranslate"><span class="pre">Phh</span></code> with shape <code class="docutils literal notranslate"><span class="pre">(n_obs,</span> <span class="pre">n_k)</span></code>. The model evaluates <code class="docutils literal notranslate"><span class="pre">bhh</span></code> and
+<code class="docutils literal notranslate"><span class="pre">R_ex</span></code> at the supplied mean masses. Use the same <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code> as for Phm.</p>
+<p>When comparing with a spectrum that includes Poisson shot noise, use
+the comoving number density of each catalogue bin. For example, for
+three bins in the order used in <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>,</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">nbar</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1e-3</span><span class="p">,</span> <span class="mf">1e-4</span><span class="p">,</span> <span class="mf">1e-5</span><span class="p">])</span>  <span class="c1"># illustrative densities in (h/Mpc)^3</span>
+<span class="n">Phh</span> <span class="o">=</span> <span class="n">hh</span><span class="p">[</span><span class="s2">&quot;Phh&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">nbar</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+</pre></div>
+</div>
 </section>
 </section>
 

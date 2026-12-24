@@ -13,7 +13,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=2389946f"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=fe6ae0ad"></script>
       <script src="_static/doctools.js?v=888ff710"></script>
       <script src="_static/sphinx_highlight.js?v=4825356b"></script>
       <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -51,6 +51,8 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Model structure</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#depletion-radius-halo-population">Depletion-radius halo population</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#power-spectrum-predictions">Power-spectrum predictions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#mass-and-radius-conventions">Mass and radius conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#substructure-in-matter-power">Substructure in matter power</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="validation.html">Examples and validation</a></li>
@@ -114,6 +116,33 @@ analyses reported in HEDRA II.</p></li>
 <p>Together these ingredients provide predictions for <span class="math notranslate nohighlight">\(P_{mm}\)</span>,
 <span class="math notranslate nohighlight">\(P_{hm}\)</span>, and <span class="math notranslate nohighlight">\(P_{hh}\)</span>. Detailed equations and fitting
 prescriptions are given in HEDRA I and HEDRA II.</p>
+</section>
+<section id="mass-and-radius-conventions">
+<h2>Mass and radius conventions<a class="headerlink" href="#mass-and-radius-conventions" title="Permalink to this heading"></a></h2>
+<p>HEDRA predicts cold matter (CDM and baryons) clustering. For a total
+matter estimate under the assumption of fully correlated fields, combine
+the square roots of the nonlinear cold matter and linear neutrino spectra
+with their respective mass fractions, then square the sum.</p>
+<p>The mass grid and observed bins use virial mass. The mass and clustering
+fractions use the integrated Einasto mass. Matter power uses a fitted
+depletion radius. For the halo spectra, <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code> follows the catalogue
+cleaning prescription. The comoving radius is
+<span class="math notranslate nohighlight">\(R_{\rm id}=(1+z)\,\mathrm{rid\_factor}\,R_{\rm vir}\)</span>
+for physical virial radius <span class="math notranslate nohighlight">\(R_{\rm vir}\)</span>. Pair exclusion uses the
+sum of the two comoving radii.</p>
+</section>
+<section id="substructure-in-matter-power">
+<h2>Substructure in matter power<a class="headerlink" href="#substructure-in-matter-power" title="Permalink to this heading"></a></h2>
+<p>For the subhalo mass function, HEDRA converts each host virial mass to
+<span class="math notranslate nohighlight">\(M_{200c}\)</span> using its Einasto profile. Subhaloes also use
+<span class="math notranslate nohighlight">\(M_{200c}\)</span>, with profiles truncated at <span class="math notranslate nohighlight">\(R_{200c}\)</span>.
+The mass integral runs from <span class="math notranslate nohighlight">\(10^{10}\,M_\odot/h\)</span> to the host mass.
+For small subhalo mass fractions HEDRA approximates the effect of
+substructure by adding <code class="docutils literal notranslate"><span class="pre">P_sub</span></code> to matter power. The host mass already
+includes its subhaloes, so they contribute only once to the mass budget.</p>
+<p>A warning about skipped bins or nonfinite profiles means that <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>
+may be incomplete. An invalid amplitude raises a warning and the model
+retains the fitted value.</p>
 </section>
 </section>
 

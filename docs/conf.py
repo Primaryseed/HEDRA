@@ -1,7 +1,7 @@
 project = "HEDRA"
 copyright = "2026, HEDRA collaboration"
 author = "HEDRA collaboration"
-release = "0.1.0"
+release = "development"
 
 extensions = ["sphinx.ext.mathjax"]
 templates_path = ["_templates"]

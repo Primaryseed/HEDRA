@@ -13,7 +13,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=2389946f"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=fe6ae0ad"></script>
       <script src="_static/doctools.js?v=888ff710"></script>
       <script src="_static/sphinx_highlight.js?v=4825356b"></script>
       <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -47,10 +47,8 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Quick start</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#units-and-matter-field">Units and matter field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#set-up-a-cosmology-and-compute-p-mm">Set up a cosmology and compute <span class="math notranslate nohighlight">\(P_{mm}\)</span></a></li>
-<li class="toctree-l2"><a class="reference internal" href="#compute-p-hm-and-p-hh">Compute <span class="math notranslate nohighlight">\(P_{hm}\)</span> and <span class="math notranslate nohighlight">\(P_{hh}\)</span></a></li>
-<li class="toctree-l2"><a class="reference internal" href="#runnable-example">Runnable example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#compute-three-spectra">Compute three spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#inspect-the-ingredients">Inspect the ingredients</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
@@ -85,17 +83,11 @@
              
   <section id="quick-start">
 <h1>Quick start<a class="headerlink" href="#quick-start" title="Permalink to this heading"></a></h1>
-<p>These examples follow the package README and use HEDRA v0.1.0.</p>
-<section id="units-and-matter-field">
-<h2>Units and matter field<a class="headerlink" href="#units-and-matter-field" title="Permalink to this heading"></a></h2>
-<p>Wavenumber <span class="math notranslate nohighlight">\(k\)</span> is in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and power is in
-<span class="math notranslate nohighlight">\((\mathrm{Mpc}/h)^3\)</span>. The HEDRA matter field consists of cold dark
-matter and baryons (cb). For total matter with massive neutrinos, follow the
-prescription in the README and HEDRA II for combining nonlinear cb power with
-the linear neutrino spectrum.</p>
-</section>
-<section id="set-up-a-cosmology-and-compute-p-mm">
-<h2>Set up a cosmology and compute <span class="math notranslate nohighlight">\(P_{mm}\)</span><a class="headerlink" href="#set-up-a-cosmology-and-compute-p-mm" title="Permalink to this heading"></a></h2>
+<section id="compute-three-spectra">
+<h2>Compute three spectra<a class="headerlink" href="#compute-three-spectra" title="Permalink to this heading"></a></h2>
+<p>Set the cosmology and redshift once. The halo spectra take the mean
+virial mass of each observed bin in <span class="math notranslate nohighlight">\(M_\odot/h\)</span>. Replace the three
+example masses below with your catalogue values.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hedra</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span><span class="p">,</span> <span class="n">cosmology</span><span class="p">,</span> <span class="n">ingredients</span><span class="p">,</span> <span class="n">halomodel</span>
 
@@ -105,42 +97,38 @@ the linear neutrino spectrum.</p>
     <span class="n">Omegab</span><span class="o">=</span><span class="mf">0.048975</span><span class="p">,</span> <span class="n">Omegac</span><span class="o">=</span><span class="mf">0.260718</span><span class="p">,</span> <span class="n">H0</span><span class="o">=</span><span class="mf">67.66</span><span class="p">,</span> <span class="n">sigma8</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">As</span><span class="o">=</span><span class="mf">2.105e-9</span><span class="p">,</span> <span class="n">ns</span><span class="o">=</span><span class="mf">0.9665</span><span class="p">,</span> <span class="n">w</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">wa</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">mnu</span><span class="o">=</span><span class="mf">0.06</span><span class="p">,</span> <span class="n">z_list</span><span class="o">=</span><span class="p">[</span><span class="n">z</span><span class="p">],</span>
 <span class="p">)</span>
-<span class="n">ing</span> <span class="o">=</span> <span class="n">ingredients</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
-<span class="n">Pmm</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">pmm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">)[</span><span class="s2">&quot;P_tot&quot;</span><span class="p">]</span>
-</pre></div>
-</div>
-<p>The first call builds an Einasto Fourier-transform table for reuse in the
-same Python process. <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> includes the one-halo and two-halo terms,
-halo–unresolved and unresolved–unresolved terms, and the subhalo term.</p>
-</section>
-<section id="compute-p-hm-and-p-hh">
-<h2>Compute <span class="math notranslate nohighlight">\(P_{hm}\)</span> and <span class="math notranslate nohighlight">\(P_{hh}\)</span><a class="headerlink" href="#compute-p-hm-and-p-hh" title="Permalink to this heading"></a></h2>
-<p>This example selects three bins in <span class="math notranslate nohighlight">\(\log_{10}(M_{\rm vir}/[M_\odot/h])\)</span>
-and derives their mean masses and number densities from the model mass
-function. The default halo selection follows the simulation catalogue
-cleaned using <span class="math notranslate nohighlight">\(R_{\rm id}=2R_{\rm vir}\)</span>.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">bins</span> <span class="o">=</span> <span class="p">[(</span><span class="mf">12.5</span><span class="p">,</span> <span class="mi">13</span><span class="p">),</span> <span class="p">(</span><span class="mf">13.5</span><span class="p">,</span> <span class="mi">14</span><span class="p">),</span> <span class="p">(</span><span class="mf">14.5</span><span class="p">,</span> <span class="mi">15</span><span class="p">)]</span>
-<span class="n">logM</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">ing</span><span class="p">[</span><span class="s2">&quot;M&quot;</span><span class="p">])</span>
-<span class="n">in_bin</span> <span class="o">=</span> <span class="p">[(</span><span class="n">lo</span> <span class="o">&lt;=</span> <span class="n">logM</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">logM</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">)</span> <span class="k">for</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="n">bins</span><span class="p">]</span>
-<span class="n">nhalo</span> <span class="o">=</span> <span class="n">ing</span><span class="p">[</span><span class="s2">&quot;nhalo&quot;</span><span class="p">]</span>
-<span class="n">M_obs</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">average</span><span class="p">(</span><span class="n">ing</span><span class="p">[</span><span class="s2">&quot;M&quot;</span><span class="p">][</span><span class="n">b</span><span class="p">],</span> <span class="n">weights</span><span class="o">=</span><span class="n">nhalo</span><span class="p">[</span><span class="n">b</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">in_bin</span><span class="p">]</span>
-<span class="n">Phm</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">phm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">)[</span><span class="s2">&quot;Phm&quot;</span><span class="p">]</span>
-<span class="n">Phh_2h</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">phh</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">)[</span><span class="s2">&quot;Phh&quot;</span><span class="p">]</span>
 
-<span class="c1"># Add the constant halo self-pair shot-noise term.</span>
-<span class="n">nbar</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">nhalo</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">in_bin</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">z</span><span class="p">)</span><span class="o">**</span><span class="mi">3</span>
-<span class="n">Phh</span> <span class="o">=</span> <span class="n">Phh_2h</span> <span class="o">+</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">nbar</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">Pmm</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">Phm</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">Phh</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">M_obs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1e13</span><span class="p">,</span> <span class="mf">1e14</span><span class="p">,</span> <span class="mf">5e14</span><span class="p">])</span>  <span class="c1"># Msun/h</span>
+<span class="n">ing</span> <span class="o">=</span> <span class="n">ingredients</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+
+<span class="n">Pmm</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">pmm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">)[</span><span class="s2">&quot;P_tot&quot;</span><span class="p">]</span>
+<span class="n">Phm</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">phm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">)[</span><span class="s2">&quot;Phm&quot;</span><span class="p">]</span>
+<span class="n">hh</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">phh</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">)</span>
+<span class="n">Phh_2h</span> <span class="o">=</span> <span class="n">hh</span><span class="p">[</span><span class="s2">&quot;Phh&quot;</span><span class="p">]</span>
 </pre></div>
 </div>
-<p>The output shapes are <code class="docutils literal notranslate"><span class="pre">(80,)</span></code> for <span class="math notranslate nohighlight">\(P_{mm}\)</span> and <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">80)</span></code> for each
-halo spectrum. Rows of the halo spectra correspond to the three mass bins.</p>
+<p>The first call builds a reusable Einasto Fourier table. The default grid
+has 80 comoving wavenumbers in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span>. Power is in
+<span class="math notranslate nohighlight">\((\mathrm{Mpc}/h)^3\)</span>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Pmm</span></code> has shape <code class="docutils literal notranslate"><span class="pre">(80,)</span></code> and includes substructure.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Phm</span></code> and <code class="docutils literal notranslate"><span class="pre">Phh_2h</span></code> have shape <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">80)</span></code>. Rows follow the order of
+<code class="docutils literal notranslate"><span class="pre">M_obs</span></code>. The halo auto result is the two-halo contribution.</p></li>
+</ul>
+<p>For a different catalogue cleaning factor, pass the same <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code>
+to both halo spectra. The default is 2.</p>
 </section>
-<section id="runnable-example">
-<h2>Runnable example<a class="headerlink" href="#runnable-example" title="Permalink to this heading"></a></h2>
-<p>The repository includes <code class="docutils literal notranslate"><span class="pre">validation/v00_demo.ipynb</span></code>. To run it, install
-Jupyter and Matplotlib in the same environment and start Jupyter from the
-<code class="docutils literal notranslate"><span class="pre">validation/</span></code> directory.</p>
+<section id="inspect-the-ingredients">
+<h2>Inspect the ingredients<a class="headerlink" href="#inspect-the-ingredients" title="Permalink to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">ing</span><span class="p">[</span><span class="s2">&quot;f_halo&quot;</span><span class="p">],</span> <span class="n">ing</span><span class="p">[</span><span class="s2">&quot;F_halo&quot;</span><span class="p">])</span>
+<span class="n">P_hat</span> <span class="o">=</span> <span class="n">ingredients</span><span class="o">.</span><span class="n">p_hat</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+<span class="n">P_exc_hat</span> <span class="o">=</span> <span class="n">ingredients</span><span class="o">.</span><span class="n">p_exc_hat</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">hh</span><span class="p">[</span><span class="s2">&quot;R_ex&quot;</span><span class="p">])</span>
+<span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">Phh_2h</span><span class="p">,</span> <span class="n">hh</span><span class="p">[</span><span class="s2">&quot;b_sq&quot;</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">P_hat</span> <span class="o">-</span> <span class="n">P_exc_hat</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>The first two numbers are the resolved mass fraction and the bias-weighted
+clustering fraction. See <a class="reference internal" href="api.html"><span class="doc">API reference</span></a> for individual components and
+<a class="reference internal" href="validation.html"><span class="doc">Examples and validation</span></a> for a comparison with simulated spectra.</p>
 </section>
 </section>
 
