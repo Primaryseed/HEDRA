@@ -11,7 +11,7 @@ Halo ingredients construction and selection:
     nhalo  : Warren HMF (HMF_WARREN) at nu_ein
     bias   : b1 PBS (BIAS_PBS), delta_c = DELTA_COLLAPSE
     r_s, rho_s : from c/alpha
-    R_vir, R_id: Bryan-Norman; R_id/R_vir factor model
+    R_vir: Bryan-Norman virial radius
 
 Mass bins: logspace(10, 16, 61) — 60 bins at 0.1 dex spacing.
 
@@ -19,7 +19,6 @@ Mass bins: logspace(10, 16, 61) — 60 bins at 0.1 dex spacing.
 
 import numpy as np
 
-from hedra import cosmology as mycos
 from hedra import halo_physics as hp
 from hedra import halo_statistics as hs
 from hedra import halo_profile as prof
@@ -73,7 +72,6 @@ def compute_arrays(cos, z):
     bias = hs.bias(nu_ein_mid, cfg.DC, **cfg.BIAS_PBS)
 
     R_vir = hp.M_to_R(cos, z, cfg.MDEF, M_mid)
-    R_id = 2.0 * R_vir * (1.0 + z)
 
     r_s = R_vir / c_mid
     rho_s = np.full(n_bins, np.nan)
@@ -85,77 +83,48 @@ def compute_arrays(cos, z):
         rho_s[i] = float(M_mid[i]) / trial.mass_profile(float(R_vir[i]))
 
     return {
-        'c_mid': c_mid,
-        'alpha_mid': alpha_mid,
-        'M_ein_mid': M_ein_mid,
-        'nu_ein_mid': nu_ein_mid,
-        'dlnnu_ein': dlnnu_ein,
-        'nhalo': nhalo,
-        'bias': bias,
+        'M': M_mid.copy(),
+        'M_bounds': np.column_stack((M_bins[:-1], M_bins[1:])),
+        'nu': np.asarray(nu_mid),
+        'M_ein': M_ein_mid,
+        'nu_ein': nu_ein_mid,
         'R_vir': R_vir,
-        'R_id': R_id,
+        'c': c_mid,
+        'alpha': alpha_mid,
         'r_s': r_s,
         'rho_s': rho_s,
-        'rho_cb': rho_cb,
-        'rid_factor': float(rid_factor(cos, z)),
-    }
-
-
-def rid_factor(cos, z):
-    """R_id / (R_vir (1+z)) factor."""
-    Dz = float(mycos.get_growth_factor(cos, z, method='ode'))
-    sig8z = cos.sigma8 * Dz
-    alpha_eff = float(mycos.alpha_eff(cos, z, method='ode'))
-    p = cfg.RID_PARAMS
-    return (p['A0'] + p['A1'] * sig8z) + p['B0'] * np.exp(-alpha_eff / p['C0'])
-
-
-def select(ingredients_arrays, z, R_id_factor=None):
-    """Build the power-spectrum ingredients dict from compute_arrays output.
-
-    Applies the log10(M) window [log_M_lo, log_M_hi], sets R_id from the
-    R_id/R_vir factor, filters invalid bins, and computes f_halo / f_unr.
-
-    ingredients_arrays : dict returned by compute_arrays(cos, z)
-    z            : redshift
-    R_id_factor  : R_id / (R_vir (1+z)); default ingredients_arrays['rid_factor']
-                   (the rid_factor model evaluated in compute_arrays)
-    """
-    if R_id_factor is None:
-        R_id_factor = ingredients_arrays['rid_factor']
-    M_mid = cfg.M_MID
-    mask = ((np.log10(M_mid) >= cfg.LOG_M_LO) &
-            (np.log10(M_mid) <= cfg.LOG_M_HI))
-    ingredients = {
+        'nhalo': nhalo,
+        'bias': bias,
+        'dlnnu_ein': dlnnu_ein,
+        'cos': cos,
         'z': float(z),
-        'M_mid': M_mid[mask],
-        'c_mid': ingredients_arrays['c_mid'][mask],
-        'alpha': ingredients_arrays['alpha_mid'][mask],
-        'M_ein_mid': ingredients_arrays['M_ein_mid'][mask],
-        'nu_ein_mid': ingredients_arrays['nu_ein_mid'][mask],
-        'dlnnu_ein': ingredients_arrays['dlnnu_ein'][mask],
-        'nhalo': ingredients_arrays['nhalo'][mask],
-        'bias': ingredients_arrays['bias'][mask],
-        'R_vir': ingredients_arrays['R_vir'][mask],
-        'r_s': ingredients_arrays['r_s'][mask],
-        'rho_s': ingredients_arrays['rho_s'][mask],
-        'rho_cb': float(ingredients_arrays['rho_cb']),
     }
-    ingredients['R_id'] = R_id_factor * ingredients['R_vir'] * (1.0 + z)
 
-    valid = (np.isfinite(ingredients['M_mid'] + ingredients['c_mid'] + ingredients['M_ein_mid']
-                         + ingredients['nu_ein_mid'] + ingredients['dlnnu_ein'] + ingredients['nhalo']
-                         + ingredients['bias'] + ingredients['R_vir'] + ingredients['r_s']
-                         + ingredients['rho_s'] + ingredients['alpha'])
-             & (ingredients['M_ein_mid'] > 0) & (ingredients['dlnnu_ein'] > 0)
-             & (ingredients['nhalo'] >= 0))
-    for key in ['M_mid', 'c_mid', 'alpha', 'M_ein_mid', 'nu_ein_mid',
-                'dlnnu_ein', 'nhalo', 'bias', 'R_vir', 'R_id', 'r_s', 'rho_s']:
-        ingredients[key] = ingredients[key][valid]
-    ingredients['f_halo'] = float(np.sum(ingredients['nhalo'] * ingredients['bias']
-                                   * ingredients['M_ein_mid']) / ingredients['rho_cb'])
-    ingredients['f_unr'] = 1.0 - ingredients['f_halo']
-    return ingredients
+
+def select(ingredients_arrays, z):
+    """Filter model bins and recompute mass and clustering fractions.
+
+    nhalo is the physical number density integrated over each virial mass bin.
+    The mass entering both sums is the total Einasto mass.
+    """
+    a = ingredients_arrays
+    if float(z) != a['z']:
+        raise ValueError("z must match the redshift used by compute_arrays")
+    logM = np.log10(a['M'])
+    mask = (logM >= cfg.LOG_M_LO) & (logM <= cfg.LOG_M_HI)
+    fields = ('M', 'M_bounds', 'nu', 'M_ein', 'nu_ein', 'R_vir',
+              'c', 'alpha', 'r_s', 'rho_s', 'nhalo', 'bias')
+    for key in (*fields, 'dlnnu_ein'):
+        mask &= np.isfinite(a[key]).all(axis=-1) if key == 'M_bounds' else np.isfinite(a[key])
+    mask &= (a['M_ein'] > 0) & (a['dlnnu_ein'] > 0) & (a['nhalo'] >= 0)
+    ing = {key: a[key][mask] for key in fields}
+    rho_cb = float(a['cos'].rho_cb(z))
+    f_halo = float(np.sum(ing['nhalo'] * ing['M_ein']) / rho_cb)
+    F_halo = float(np.sum(ing['nhalo'] * ing['bias'] * ing['M_ein']) / rho_cb)
+    ing.update(f_halo=f_halo, f_unr=1.0 - f_halo,
+               F_halo=F_halo, F_unr=1.0 - F_halo,
+               cos=a['cos'], z=a['z'])
+    return ing
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -167,7 +136,7 @@ def compute_rho_tilde(ingredients, k, use_lookup=True):
     k = np.asarray(k, dtype=float)
     z = ingredients['z']
     k_phys = k * (1.0 + z)
-    n_bins = len(ingredients['M_mid'])
+    n_bins = len(ingredients['M'])
     rho_tilde = np.zeros((n_bins, len(k)), dtype=float)
     if use_lookup:
         lut = prof.get_einasto_ft_lookup()

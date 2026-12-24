@@ -54,8 +54,8 @@ def compute_subhalo_1h(cos, ingredients, k):
     M0 = cfg.M0_SUB
     M_sub_min = cfg.M_SUB_MIN
 
-    M_host = np.full_like(ingredients['M_mid'], np.nan)
-    for i, (M_i, c_i, a_i) in enumerate(zip(ingredients['M_mid'], ingredients['c_mid'], ingredients['alpha'])):
+    M_host = np.full_like(ingredients['M'], np.nan)
+    for i, (M_i, c_i, a_i) in enumerate(zip(ingredients['M'], ingredients['c'], ingredients['alpha'])):
         if not np.isfinite(M_i + c_i + a_i):
             continue
         halo = prof.EinastoProfile.from_mass(
@@ -106,5 +106,5 @@ def compute_subhalo_1h(cos, ingredients, k):
             4 * np.pi * rho * r ** 2 * np.sinc(kr / np.pi), r, axis=1)
 
     return np.nansum(
-        n_sub[:, None] * rho_tilde_sub ** 2 / ingredients['rho_cb'] ** 2 * (1 + z) ** 3,
+        n_sub[:, None] * rho_tilde_sub ** 2 / float(cos.rho_cb(z)) ** 2 * (1 + z) ** 3,
         axis=0)

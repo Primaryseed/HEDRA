@@ -15,6 +15,8 @@ def predictions():
     def collect(prefix, result):
         for name, value in result.items():
             key = f"{prefix}/{name}"
+            if name == "cos":
+                continue
             if isinstance(value, dict):
                 collect(key, value)
             elif name != "elapsed_s" and not isinstance(value, str):
@@ -27,7 +29,18 @@ def predictions():
                                    wa=0., mnu=.06, z_list=[z])
         arrays = ingredients.compute_arrays(cos, z)
         collect(f"{z}/arrays", arrays)
-        return cos, ingredients.select(arrays, z)
+        ing = ingredients.select(arrays, z)
+        assert ing["cos"] is cos and ing["z"] == z
+        assert len(ing) == 18 and list(ing)[-2:] == ["cos", "z"]
+        idx = np.searchsorted(config.M_MID, ing["M"])
+        np.testing.assert_array_equal(ing["M_bounds"][:, 0], config.M_BINS[idx])
+        np.testing.assert_array_equal(ing["M_bounds"][:, 1], config.M_BINS[idx + 1])
+        np.testing.assert_array_equal(ing["nu"], arrays["nu"][idx])
+        weights = ing["nhalo"] * ing["M_ein"] / cos.rho_cb(z)
+        for prefix, expected in (("f", weights.sum()), ("F", weights @ ing["bias"])):
+            np.testing.assert_allclose(ing[prefix + "_halo"], expected, rtol=1e-12)
+            np.testing.assert_allclose(ing[prefix + "_unr"], 1 - expected, atol=1e-14)
+        return cos, ing
 
     snaps = [float(config.Z_LIST[i]) for i in config.ISNAP_ARR]
     for z in snaps:

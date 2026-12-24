@@ -3,10 +3,20 @@
 import time
 import numpy as np
 
+from hedra import config as cfg, cosmology as mycos
 from hedra import halo_statistics as hs
 from hedra import perturbation as pt
 from . import subhalo
 from hedra.ingredients import compute_rho_tilde
+
+
+def _rid_factor(cos, z):
+    """R_id / (R_vir (1+z)) factor."""
+    Dz = float(mycos.get_growth_factor(cos, z, method='ode'))
+    sig8z = cos.sigma8 * Dz
+    alpha_eff = float(mycos.alpha_eff(cos, z, method='ode'))
+    p = cfg.RID_PARAMS
+    return (p['A0'] + p['A1'] * sig8z) + p['B0'] * np.exp(-alpha_eff / p['C0'])
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -20,7 +30,7 @@ def compute_1halo(k, ingredients, rho_tilde):
     Returns (P_1h, terms).
     """
     nhalo = ingredients['nhalo']
-    rho_cb = ingredients['rho_cb']
+    rho_cb = float(ingredients['cos'].rho_cb(ingredients['z']))
     z = ingredients['z']
     terms = nhalo[:, np.newaxis] * rho_tilde ** 2 / rho_cb ** 2 * (1.0 + z) ** 3
     return np.sum(terms, axis=0), terms
@@ -42,7 +52,7 @@ def _build_pair_arrays(n_bins):
             np.asarray(weight, dtype=float))
 
 
-def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm,
+def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm, R_id,
                   hh_backend, amp_lin, r_switch=None):
     """
     2-halo term via k-space exclusion with the power-law bridge:
@@ -54,8 +64,7 @@ def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm,
     k = np.asarray(k, dtype=float)
     nhalo = ingredients['nhalo']
     bias = ingredients['bias']
-    R_id = ingredients['R_id']
-    rho_cb = ingredients['rho_cb']
+    rho_cb = float(ingredients['cos'].rho_cb(ingredients['z']))
     idx_i, idx_j, weight = _build_pair_arrays(len(nhalo))
     P_raw_k = pt.interp_backend_power(cos, ingredients['z'], k, hh_backend)
 
@@ -80,7 +89,7 @@ def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm,
 # Halo-unresolved cross term — r-space exclusion
 # ═══════════════════════════════════════════════════════════════════
 
-def compute_hu(k, ingredients, rho_tilde, cos, hu_backend):
+def compute_hu(k, ingredients, rho_tilde, cos, R_id, hu_backend):
     """
     P_hu(k) via r-space exclusion (FFTLog per unique R_ex).
 
@@ -88,9 +97,8 @@ def compute_hu(k, ingredients, rho_tilde, cos, hu_backend):
     """
     nhalo = ingredients['nhalo']
     bias = ingredients['bias']
-    rho_cb = ingredients['rho_cb']
-    f_unr = ingredients['f_unr']
-    R_id = ingredients['R_id']
+    rho_cb = float(ingredients['cos'].rho_cb(ingredients['z']))
+    F_unr = ingredients['F_unr']
     z = ingredients['z']
     r_hu, xi_hu = pt.compute_xi_backend(cos, z, backend=hu_backend)
 
@@ -103,7 +111,7 @@ def compute_hu(k, ingredients, rho_tilde, cos, hu_backend):
         if cache_key not in P_hu_cache:
             P_hu_cache[cache_key] = hs.interp_hrd_power(
                 k, r_hu, xi_hu, R_ex=R_ex, b1b2=b_i)
-        term = 2.0 * f_unr * nhalo[i] * rho_tilde[i] * P_hu_cache[cache_key] / rho_cb
+        term = 2.0 * F_unr * nhalo[i] * rho_tilde[i] * P_hu_cache[cache_key] / rho_cb
         hu_terms.append(term)
     hu_terms = np.asarray(hu_terms)
     P_hu = np.sum(hu_terms, axis=0)
@@ -116,9 +124,9 @@ def compute_hu(k, ingredients, rho_tilde, cos, hu_backend):
 # ═══════════════════════════════════════════════════════════════════
 
 def compute_uu(k, ingredients, cos, uu_backend):
-    """P_uu = f_unr^2 * P_backbone."""
+    """P_uu = F_unr^2 * P_backbone."""
     P_backbone = pt.interp_backend_power(cos, ingredients['z'], k, uu_backend)
-    P_uu = ingredients['f_unr'] ** 2 * P_backbone
+    P_uu = ingredients['F_unr'] ** 2 * P_backbone
     return P_uu, P_backbone
 
 
@@ -153,6 +161,9 @@ def pmm(k, ingredients, cos, z,
     t0 = time.perf_counter()
     k = np.asarray(k, dtype=float)
 
+    if float(z) != ingredients['z']:
+        raise ValueError("ingredients['z'] must match z")
+    R_id = float(_rid_factor(cos, z)) * ingredients['R_vir'] * (1.0 + z)
     rho_tilde = compute_rho_tilde(ingredients, k)
     r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
     amp_lin = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
@@ -160,10 +171,10 @@ def pmm(k, ingredients, cos, z,
 
     P_1h, P_1h_terms = compute_1halo(k, ingredients, rho_tilde)
     P_2h, P_2h_pairs, P_2h_info = compute_2halo(
-        k, ingredients, rho_tilde, cos, r_xi, xi_mm,
+        k, ingredients, rho_tilde, cos, r_xi, xi_mm, R_id,
         hh_backend=hh_backend, amp_lin=amp_lin, r_switch=bridge_r_switch)
     P_hu, P_hu_terms, P_hu_backbone = compute_hu(
-        k, ingredients, rho_tilde, cos, hu_backend=hu_backend)
+        k, ingredients, rho_tilde, cos, R_id, hu_backend=hu_backend)
     P_uu, P_uu_backbone = compute_uu(k, ingredients, cos, uu_backend=uu_backend)
 
     P_lin = pt.interp_linear_power(cos, z, k)
