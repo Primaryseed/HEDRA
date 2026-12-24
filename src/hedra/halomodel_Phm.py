@@ -3,7 +3,7 @@
     P_hm(k|M_obs) = P_1h + P_2h + P_hu
 
     model halos: halo ingredients supplied by the caller from
-        `halomodel_Pmm.ingredients_slice(...)`, sliced to the 45-bin
+        `hedra.ingredients.compute(...)`, sliced to the 45-bin
         mass grid log10(M_mid) in [11.5, 16.0] (0.1 dex), with
         R_id = rid_factor * R_vir * (1+z)  (default rid_factor = 2.0)
     P_1h(k|M_obs) = u_obs(k) / rho_cb * (1+z)^3
@@ -42,7 +42,7 @@ from hedra import halo_physics as hp
 from hedra import halo_profile as prof
 from hedra import halo_statistics as hs
 from hedra import perturbation as pt
-from hedra import halomodel_Pmm as hm
+from hedra.ingredients import compute_rho_tilde
 
 
 def phm_ingredients_slice(ingredients, z=None, log_M_lo=11.5, log_M_hi=16.0,
@@ -149,7 +149,7 @@ def halo_model_phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
     Parameters
     ----------
     k : array, optional  [h/Mpc]; defaults to cfg.K_HM.
-    ingredients : dict from halomodel_Pmm.ingredients_slice()
+    ingredients : dict from hedra.ingredients.compute()
     cos : Cosmology
     z : float
     M_obs : array-like (n_obs,)
@@ -193,7 +193,7 @@ def halo_model_phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
     P_eff, amp = hs.compute_P_eff_linnorm(k, P_raw_k, r_xi, xi_mm, amp_lin,
                                           r_switch=bridge_r_switch)
     P_lin_k = pt.interp_linear_power(cos, z, k, kmax_factor=5.0)
-    rho_tilde_model = hm.compute_rho_tilde_arr(ingredients, k)
+    rho_tilde_model = compute_rho_tilde(ingredients, k)
     r_lin, xi_lin = pt.compute_xi_backend(cos, z, 'linear')
 
     out = {key: np.full((n_obs, n_k), np.nan)

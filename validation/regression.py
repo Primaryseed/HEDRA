@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from hedra import config, cosmology, perturbation
-from hedra import halomodel_Pmm as ingredients
+from hedra import ingredients
 from hedra.halomodel_Pmm import halo_model_pk as pmm
 from hedra.halomodel_Phm import halo_model_phm as phm
 from hedra.halomodel_Phh import halo_model_phh as phh
@@ -27,9 +27,9 @@ def predictions():
         cos = cosmology.set_cosmos(Omegab=.048975, Omegac=.260718, H0=67.66,
                                    sigma8=None, As=2.105e-9, ns=.9665, w=-1.,
                                    wa=0., mnu=.06, z_list=[z])
-        arrays = ingredients.compute_ingredients_arrays(cos, z)
+        arrays = ingredients.compute_arrays(cos, z)
         collect(f"{z}/arrays", arrays)
-        return cos, ingredients.ingredients_slice(arrays, z)
+        return cos, ingredients.select(arrays, z)
 
     snaps = [float(config.Z_LIST[i]) for i in config.ISNAP_ARR]
     for z in snaps:

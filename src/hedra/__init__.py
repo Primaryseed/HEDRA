@@ -28,6 +28,7 @@ from . import halo_profile
 from . import halo_statistics
 from . import perturbation
 from . import config
+from . import ingredients
 from . import halomodel_Pmm
 from . import halomodel_Phm
 from . import halomodel_Phh
@@ -44,6 +45,7 @@ __all__ = [
     "halo_statistics",
     "perturbation",
     "config",
+    "ingredients",
     "halomodel_Pmm",
     "halomodel_Phm",
     "halomodel_Phh",

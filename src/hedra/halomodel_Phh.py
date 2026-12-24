@@ -90,7 +90,7 @@ def halo_model_phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='sp
 
     Parameters
     ----------
-    ingredients : dict from halomodel_Pmm.ingredients_slice()
+    ingredients : dict from hedra.ingredients.compute()
         Shared halo ingredients for the cosmology and redshift being evaluated.
     cos : Cosmology
     z : float
