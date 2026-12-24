@@ -25,6 +25,7 @@ from hedra import halo_physics as hp
 from hedra import halo_statistics as hs
 from hedra import halo_profile as prof
 from hedra import config as cfg
+from hedra import perturbation as pt
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -176,3 +177,24 @@ def compute_rho_tilde(ingredients, k, use_lookup=True):
 def compute(cos, z):
     """Return the selected halo ingredients for all three spectra at redshift z."""
     return select(compute_arrays(cos, z), z)
+
+
+def _compute_p_hat(cos, z, k):
+    """Shared unit spectrum, transition amplitude and underlying SPT power."""
+    r, xi = pt.compute_xi_backend(cos, z, backend='spt')
+    P_backend = pt.interp_backend_power(cos, z, k, 'spt')
+    P_hat, A_hh = hs.unit_halo_power(k, P_backend, r, xi)
+    return P_hat, A_hh, P_backend
+
+
+def p_hat(cos, z, k):
+    """Unit halo power in (Mpc/h)^3 before bias, exclusion and shot noise.
+
+    Supply positive wavenumbers in h/Mpc. Return a scalar or an array
+    matching k. Samples outside the underlying SPT table yield NaN.
+    """
+    k = np.asarray(k, dtype=float)
+    if not np.all(np.isfinite(k) & (k > 0)):
+        raise ValueError("k must be finite and positive")
+    power, _, _ = _compute_p_hat(cos, z, k.ravel())
+    return power.reshape(k.shape) if k.ndim else power.item()

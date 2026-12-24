@@ -3,9 +3,8 @@
     P_hh(k|M_obs) = b_hh(nu_ein)^2 * [P_hat(k) - I_xi(k; R_ex)]
     R_ex = 2 * rid_factor * R_vir(M_obs) * (1+z)   (default rid_factor = 2)
 
-P_hat is the same 2-halo backbone as P_mm / P_hm: the PT backend power
-(default SPT) plus the power-law bridge (r_switch = 8 Mpc/h, amplitude
-from the backend xi at r_switch); I_xi is the Fourier transform of the
+P_hat uses one-loop SPT with a power law matched at r_t = 8 Mpc/h.
+I_xi is the Fourier transform of the
 power-law xi inside the exclusion radius R_ex.  The observed-halo
 quantities are evaluated as one vector over the whole M_obs array:
 
@@ -33,7 +32,7 @@ from hedra import config as cfg
 from hedra import halo_physics as hp
 from hedra import halo_profile as prof
 from hedra import halo_statistics as hs
-from hedra import perturbation as pt
+from hedra.ingredients import _compute_p_hat
 
 
 # Halo auto-power bias ingredient (b_hh): Warren-PBS form evaluated at
@@ -83,9 +82,7 @@ def _obs_halos(cos, z, M_obs):
     return {'nu_ein': nu_out, 'M_ein': M_out}
 
 
-def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
-                   bridge_amp_norm='spt', bridge_r_switch=8.0,
-                   bhh_params=None):
+def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, *, bhh_params=None):
     """Halo auto power spectrum P_hh(k) for observed halo bins.
 
     Parameters
@@ -102,18 +99,14 @@ def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
         R_ex = 4 R_vir (1+z)) = the halo-catalog cleaning radius of the
         measured P_hh (the simulation catalogs used for the measured P_hh
         were cleaned with R_id = 2 R_vir (1+z)).
-    hh_backend, bridge_amp_norm : PT backend and xi for the bridge amplitude
-        (defaults 'spt').
-    bridge_r_switch : float
-        Bridge switch radius [Mpc/h] (default 8.0).
     bhh_params : dict, optional
         Bias parameters forwarded to halo_statistics.bias; default
         BHH_PARAMS.
 
     Returns
     -------
-    dict with k, P_eff (P_hat, shape (n_k,)), Phh (n_obs, n_k), bhh, b_sq, R_ex, nu_ein,
-    M_ein (each (n_obs)), amp (power-law amplitude at r0).
+    dict with k, P_hat (n_k), Phh (n_obs, n_k), bhh, b_sq, R_ex, nu_ein,
+    M_ein (each (n_obs)), A_hh (SPT correlation at r_t).
     """
     if k is None:
         k = cfg.K_HM
@@ -131,13 +124,7 @@ def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
     bhh = np.asarray(hs.bias(nu_ein, cfg.DC, **bhh_params), dtype=float)
 
     # 2-halo backbone (shared P_hat for all observed bins)
-    r_xi, xi_backend = pt.compute_xi_backend(cos, z, backend=hh_backend)
-    amp_r0 = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
-                                    r_switch=bridge_r_switch)
-    P_backend = pt.interp_backend_power(cos, z, k, hh_backend)
-    P_hat, _ = hs.compute_P_eff_linnorm(k, P_backend, r_xi, xi_backend, amp_r0,
-                                          r_switch=bridge_r_switch)
-
+    P_hat, A_hh, _ = _compute_p_hat(cos, z, k)
     R_ex = np.full(n_obs, np.nan)
     Phh = np.full((n_obs, n_k), np.nan)
     ok = (np.isfinite(M_obs) & (M_obs > 0)
@@ -150,10 +137,10 @@ def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
         for j in idx:
             # per-bin I_xi (scalar R_ex): the lookup-table x_max depends on
             # kR.max, so it is called bin by bin
-            Ixi = hs.compute_I_xi(k, R_ex[j], amp_r0)[:, 0]
+            Ixi = hs.compute_I_xi(k, R_ex[j], A_hh)[:, 0]
             Phh[j] = bhh[j] ** 2 * (P_hat - Ixi)
 
     return {'z': float(z), 'k': k, 'M_obs': M_obs, 'Phh': Phh,
             'bhh': bhh, 'b_sq': bhh ** 2, 'R_ex': R_ex,
             'nu_ein': nu_ein, 'M_ein': M_ein,
-            'P_eff': P_hat, 'amp': float(amp_r0)}
+            'P_hat': P_hat, 'A_hh': float(A_hh)}

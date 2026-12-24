@@ -18,15 +18,14 @@ HRD r-space (diagnostic)
 k-space exclusion / bridge
 --------------------------
     compute_I_xi            Power-law ξ inside exclusion FT
-    compute_bridge_amp      Bridge amplitude from xi_norm(r_switch)
-    compute_P_eff_linnorm   P_eff = P_backend + dP_bridge
+    unit_halo_power         SPT plus the Fourier correction to the correlation
     interp_hrd_power        r-space HRD power interpolated to k
 
 Usage
 -----
     from hedra import halo_statistics as hs
 
-    Ixi = hs.compute_I_xi(k, R_ex_arr, amp)
+    Ixi = hs.compute_I_xi(k, R_ex_arr, A_hh)
 """
 
 import numpy as np
@@ -39,14 +38,7 @@ if hasattr(np, 'trapezoid'):
 else:
     _trapezoid = np.trapz
 
-from hedra import perturbation as pt
-
-
-# ── bridge defaults ──
-BRIDGE_R0 = 4.96
-BRIDGE_GAMMA = 1.58
-BRIDGE_R_SWITCH = 8.0
-BRIDGE_DR = 2.0
+from hedra import config as cfg
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -120,15 +112,13 @@ def P_hrd(r_xi, xi_mm, R_ex: float, b1b2: float):
 # ════════════════════════════════════════════════════════════════════════════
 
 def compute_I_xi(
-    k, R_ex, amp,
-    r0: float = BRIDGE_R0,
-    gamma: float = BRIDGE_GAMMA,
+    k, R_ex, A_hh, *,
     N_lookup: int = 20000,
 ):
     """
     Fourier transform of the power-law xi inside the exclusion region:
 
-        I_xi(k; R) = 4pi amp r0^gamma * k^{gamma-3} * F(kR)
+        I_xi(k; R) = 4pi A_hh r_t^gamma * k^{gamma-3} * F(kR)
 
     where F(x) = int_0^x t^{1-gamma} sin(t) dt, computed via a
     precomputed cumulative_trapezoid lookup table with analytic
@@ -140,8 +130,7 @@ def compute_I_xi(
     ----------
     k : ndarray (N_k,)  [h/Mpc]
     R_ex : ndarray (N_pairs,)  [Mpc/h]
-    amp : float, power-law bridge amplitude (from compute_P_eff_linnorm)
-    r0, gamma : power-law parameters
+    A_hh : float, SPT correlation at the transition radius
     N_lookup : int, lookup table resolution
 
     Returns
@@ -151,6 +140,8 @@ def compute_I_xi(
     k = np.atleast_1d(np.asarray(k, dtype=float))
     R_ex = np.atleast_1d(np.asarray(R_ex, dtype=float))
 
+    gamma = cfg.UNIT_HALO_PARAMS['gamma']
+    r_t = cfg.UNIT_HALO_PARAMS['r_t']
     kR = k[:, None] * R_ex[None, :]
 
     # Build F(x) lookup table
@@ -170,45 +161,30 @@ def compute_I_xi(
     F_analytic = kR ** (3.0 - gamma) / (3.0 - gamma)
     F_vals = np.where(kR < 0.1, F_analytic, F_lookup)
 
-    prefactor = 4.0 * np.pi * amp * r0**gamma
+    prefactor = 4.0 * np.pi * A_hh * r_t**gamma
     k_pow = (k ** (gamma - 3.0))[:, None]
 
     return prefactor * k_pow * F_vals
 
 
-def compute_bridge_amp(cos, z, norm='spt', r0=BRIDGE_R0,
-                       gamma=BRIDGE_GAMMA, r_switch=BRIDGE_R_SWITCH):
-    """Bridge amplitude from xi_norm(r_switch).
-
-    Parameters
-    ----------
-    norm : str
-        'spt' (default) or 'linear'; selects which xi
-        is evaluated at r_switch.
-    """
-    r_xi, xi = pt.compute_xi_backend(cos, z, norm)
-    xi_fn = interp1d(r_xi, xi, kind='cubic',
-                     bounds_error=False, fill_value=0.0)
-    return float(xi_fn(r_switch)) * (r_switch / r0) ** gamma
-
-
-def compute_P_eff_linnorm(k, P_backend_k, r_xi, xi_r, amp_r0,
-                          r0=BRIDGE_R0, gamma=BRIDGE_GAMMA,
-                          r_switch=BRIDGE_R_SWITCH, dr=BRIDGE_DR):
-    """P_eff = P_backend + dP_bridge using the power-law amplitude at r0."""
+def unit_halo_power(k, P_backend_k, r_xi, xi_r):
+    """Return P_hat and A_hh from the SPT power and correlation, before exclusion."""
+    params = cfg.UNIT_HALO_PARAMS
+    r_t, gamma, delta_r = params['r_t'], params['gamma'], params['delta_r']
     k = np.asarray(k, dtype=float)
     xi_fn = interp1d(r_xi, xi_r, kind='cubic',
                      bounds_error=False, fill_value=0.0)
+    A_hh = float(xi_fn(r_t))
     r_br = np.linspace(max(float(np.nanmin(r_xi)), 0.1),
-                       r_switch + 3.0 * dr, 500)
+                       r_t + 3.0 * delta_r, 500)
     xi_backend_br = xi_fn(r_br)
-    xi_pl_br = amp_r0 * (r_br / r0) ** (-gamma)
-    h_br = 0.5 * (1.0 - np.tanh((r_br - r_switch) / dr))
+    xi_pl_br = A_hh * (r_br / r_t) ** (-gamma)
+    h_br = 0.5 * (1.0 - np.tanh((r_br - r_t) / delta_r))
     delta_xi = (xi_pl_br - xi_backend_br) * h_br
     kr_br = k[:, None] * r_br[None, :]
     j0_br = np.where(kr_br > 1e-10, np.sin(kr_br) / kr_br, 1.0)
     dP = _trapezoid(4.0 * np.pi * r_br ** 2 * delta_xi * j0_br, r_br, axis=1)
-    return np.asarray(P_backend_k, dtype=float) + dP, amp_r0
+    return np.asarray(P_backend_k, dtype=float) + dP, A_hh
 
 
 def interp_hrd_power(k, r_xi, xi_mm, R_ex, b1b2):

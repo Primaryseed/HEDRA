@@ -45,12 +45,19 @@ def predictions():
     snaps = [float(config.Z_LIST[i]) for i in config.ISNAP_ARR]
     for z in snaps:
         cos, ing = setup(z)
-        collect(f"{z}/mm", pmm(config.K_HM, ing, cos, z))
+        mm = pmm(config.K_HM, ing, cos, z)
+        collect(f"{z}/mm", mm)
+        unit = ingredients.p_hat(cos, z, config.K_HM)
+        assert np.isfinite(unit).all()
+        np.testing.assert_array_equal(unit, mm["P_2h_info"]["P_hat"])
+        np.testing.assert_allclose(ingredients.p_hat(cos, z, config.K_HM[5]), unit[5])
     z = 0.5
     cos, ing = setup(z)
     masses = data["Mvir_mean"][snaps.index(z)]
     collect("hm", phm(data["k_hm"], ing, cos, z, masses))
-    collect("hh", phh(data["k_hm"], ing, cos, z, masses))
+    hh = phh(data["k_hm"], ing, cos, z, masses)
+    collect("hh", hh)
+    np.testing.assert_array_equal(ingredients.p_hat(cos, z, data["k_hm"]), hh["P_hat"])
     # Extra grids may extend the CAMB table. Isolate them from baseline predictions.
     cos, ing = setup(z)
     high = phm(np.geomspace(1., 10., 50), ing, cos, z, masses)

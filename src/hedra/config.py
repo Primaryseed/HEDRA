@@ -47,3 +47,6 @@ M_SUB_MIN = 1e10          # h^-1 M_sun
 SUB_M_BINS_PER_DEX = 5
 A_SUB_PL = {'e0': -0.0060, 'e1': -0.0622, 'f0': -1.3943, 'f1': -0.4533}
 
+
+# Calibrated unit halo clustering. Distances in Mpc/h.
+UNIT_HALO_PARAMS = {"gamma": 1.58, "r_t": 8.0, "delta_r": 2.0}
