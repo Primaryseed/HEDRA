@@ -19,7 +19,6 @@ P_tot = P_1h + P_2h + P_hu + P_uu + P_sub (the full model P(k)).
 
 import numpy as np
 from scipy.optimize import brentq
-from scipy.integrate import trapezoid
 
 from hedra import halo_physics as hp
 from hedra import halo_profile as prof
@@ -98,12 +97,7 @@ def compute_subhalo_1h(cos, ingredients, k):
         halo = prof.EinastoProfile.from_mass(
             M=float(m_i), c=float(c_i), z=z, mdef='200c', cos=cos, alpha=float(a_i))
         R_delta = hp.M_to_R(cos, z, '200c', float(m_i))
-        r_min = max(1e-6 * halo.r_s, 1e-12 * R_delta)
-        r = np.geomspace(r_min, R_delta, 512)
-        rho = halo.profile(r)
-        kr = k_prof[:, None] * r[None, :]
-        rho_tilde_sub[i] = trapezoid(
-            4 * np.pi * rho * r ** 2 * np.sinc(kr / np.pi), r, axis=1)
+        rho_tilde_sub[i] = halo._fourier_truncated_grid(k_prof, R_delta)
 
     return np.nansum(
         n_sub[:, None] * rho_tilde_sub ** 2 / float(cos.rho_cb(z)) ** 2 * (1 + z) ** 3,

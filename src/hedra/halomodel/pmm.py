@@ -164,6 +164,7 @@ def pmm(k, ingredients, cos, z, *, hu_backend='linear', uu_backend='spt'):
     P_lin = pt.interp_linear_power(cos, z, k)
 
     A_sub = subhalo.a_sub(cos, z)
+    # Additive approximation for a small subhalo mass fraction (HEDRA II).
     P_sub = A_sub * subhalo.compute_subhalo_1h(cos, ingredients, k)
     P_tot = P_1h + P_2h + P_hu + P_uu + P_sub
 

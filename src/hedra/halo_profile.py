@@ -36,6 +36,7 @@ Usage
 """
 
 import numpy as np
+from scipy.integrate import trapezoid
 from abc import ABC, abstractmethod
 from scipy import special as sc
 from scipy.integrate import quad, quad_vec
@@ -310,6 +311,20 @@ class EinastoProfile(HaloProfile):
             * sc.gamma(3.0 / a)
             * np.exp(2.0 / a)
         )
+
+    def _fourier_truncated_grid(self, k, r_trunc):
+        """Truncated transform on the fixed radial grid used for subhalos.
+
+        Supply physical wavenumbers and a physical truncation radius.
+        The transform retains mass units. The general fourier method uses
+        adaptive quadrature instead.
+        """
+        r_min = max(1e-6 * self.r_s, 1e-12 * r_trunc)
+        r = np.geomspace(r_min, r_trunc, 512)
+        rho = self.profile(r)
+        kr = k[:, None] * r[None, :]
+        return trapezoid(
+            4 * np.pi * rho * r ** 2 * np.sinc(kr / np.pi), r, axis=1)
 
     def profile(self, r):
         x = np.asarray(r, dtype=float) / self.r_s
