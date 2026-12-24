@@ -57,6 +57,13 @@ def predictions():
     collect("hm", phm(data["k_hm"], ing, cos, z, masses))
     hh = phh(data["k_hm"], ing, cos, z, masses)
     collect("hh", hh)
+    k = data["k_hm"]
+    radii = hh["R_ex"]
+    exc = ingredients.p_exc_hat(cos, z, k, radii)
+    np.testing.assert_array_equal(exc[0], ingredients.p_exc_hat(cos, z, k, radii[0]))
+    np.testing.assert_array_equal(hh["Phh"], hh["b_sq"][:, None] *
+                                  (ingredients.p_hat(cos, z, k) - exc))
+    assert ingredients.p_exc_hat(cos, z, 0.1, 0.) == 0.
     np.testing.assert_array_equal(ingredients.p_hat(cos, z, data["k_hm"]), hh["P_hat"])
     # Extra grids may extend the CAMB table. Isolate them from baseline predictions.
     cos, ing = setup(z)

@@ -198,3 +198,23 @@ def p_hat(cos, z, k):
         raise ValueError("k must be finite and positive")
     power, _, _ = _compute_p_hat(cos, z, k.ravel())
     return power.reshape(k.shape) if k.ndim else power.item()
+
+
+def p_exc_hat(cos, z, k, R_ex):
+    """Unit halo pair exclusion correction in (Mpc/h)^3, without bias.
+
+    k (h/Mpc) and comoving R_ex (Mpc/h) are scalars or vectors.
+    Output axes are radius then k, with scalar axes omitted. Evaluate
+    each radius separately to match phh's grid-dependent quadrature.
+    """
+    k = np.asarray(k, dtype=float)
+    radii = np.asarray(R_ex, dtype=float)
+    if k.ndim > 1 or not k.size or not np.all(np.isfinite(k) & (k > 0)):
+        raise ValueError("k must be a positive finite scalar or nonempty vector")
+    if radii.ndim > 1 or not radii.size or not np.all(np.isfinite(radii) & (radii >= 0)):
+        raise ValueError("R_ex must be a nonnegative finite scalar or nonempty vector")
+    r, xi = pt.compute_xi_backend(cos, z, backend='spt')
+    _, A_hh = hs._unit_correlation(r, xi)
+    result = np.stack([hs.compute_I_xi(k.ravel(), radius, A_hh)[:, 0]
+                       for radius in radii.ravel()])
+    return result.reshape(radii.shape + k.shape) if k.ndim or radii.ndim else result.item()

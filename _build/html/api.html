@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#cosmology">Cosmology</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-ingredients-and-matter-power">Halo ingredients and matter power</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-halo-power">Unit halo power</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#unit-halo-exclusion">Unit halo exclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-matter-spectrum">Halo–matter spectrum</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-auto-spectrum">Halo auto spectrum</a></li>
 </ul>
@@ -150,6 +151,20 @@ are NaN. No mass grid is required.</p>
 power law to the SPT correlation at 8 Mpc/h (amplitude <code class="docutils literal notranslate"><span class="pre">A_hh</span></code>).
 The slope is 1.58 and the transition width is 2 Mpc/h.
 Inspect <code class="docutils literal notranslate"><span class="pre">P_hat</span></code> in the Phh result or Pmm’s <code class="docutils literal notranslate"><span class="pre">P_2h_info</span></code> dictionary.</p>
+</section>
+<section id="unit-halo-exclusion">
+<h2>Unit halo exclusion<a class="headerlink" href="#unit-halo-exclusion" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ingredients.p_exc_hat(cos,</span> <span class="pre">z,</span> <span class="pre">k,</span> <span class="pre">R_ex)</span></code> returns the power-law exclusion
+correction before bias. Supply positive k in h/Mpc and nonnegative pair
+radii in comoving Mpc/h. Output shape is (n_radius, n_k) with scalar axes
+omitted. Use the same k grid as Phh because the lookup depends on max(kR).
+Each radius is evaluated separately as in Phh. Pmm and Phm batch pairs
+and may differ slightly in numerical integration.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">hh</span> <span class="o">=</span> <span class="n">halomodel</span><span class="o">.</span><span class="n">phh</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">ing</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">)</span>
+<span class="n">exc</span> <span class="o">=</span> <span class="n">ingredients</span><span class="o">.</span><span class="n">p_exc_hat</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">hh</span><span class="p">[</span><span class="s2">&quot;R_ex&quot;</span><span class="p">])</span>
+<span class="n">Phh_2h</span> <span class="o">=</span> <span class="n">hh</span><span class="p">[</span><span class="s2">&quot;b_sq&quot;</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">ingredients</span><span class="o">.</span><span class="n">p_hat</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">-</span> <span class="n">exc</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 <section id="halo-matter-spectrum">
 <h2>Halo–matter spectrum<a class="headerlink" href="#halo-matter-spectrum" title="Permalink to this heading"></a></h2>

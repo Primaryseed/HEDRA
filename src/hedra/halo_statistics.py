@@ -167,14 +167,19 @@ def compute_I_xi(
     return prefactor * k_pow * F_vals
 
 
+def _unit_correlation(r_xi, xi_r):
+    """Return the SPT interpolator and its amplitude at the transition."""
+    xi_fn = interp1d(r_xi, xi_r, kind='cubic',
+                     bounds_error=False, fill_value=0.0)
+    return xi_fn, float(xi_fn(cfg.UNIT_HALO_PARAMS['r_t']))
+
+
 def unit_halo_power(k, P_backend_k, r_xi, xi_r):
     """Return P_hat and A_hh from the SPT power and correlation, before exclusion."""
     params = cfg.UNIT_HALO_PARAMS
     r_t, gamma, delta_r = params['r_t'], params['gamma'], params['delta_r']
     k = np.asarray(k, dtype=float)
-    xi_fn = interp1d(r_xi, xi_r, kind='cubic',
-                     bounds_error=False, fill_value=0.0)
-    A_hh = float(xi_fn(r_t))
+    xi_fn, A_hh = _unit_correlation(r_xi, xi_r)
     r_br = np.linspace(max(float(np.nanmin(r_xi)), 0.1),
                        r_t + 3.0 * delta_r, 500)
     xi_backend_br = xi_fn(r_br)

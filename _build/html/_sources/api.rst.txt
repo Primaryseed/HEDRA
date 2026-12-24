@@ -75,6 +75,22 @@ power law to the SPT correlation at 8 Mpc/h (amplitude ``A_hh``).
 The slope is 1.58 and the transition width is 2 Mpc/h.
 Inspect ``P_hat`` in the Phh result or Pmm's ``P_2h_info`` dictionary.
 
+Unit halo exclusion
+-------------------
+
+``ingredients.p_exc_hat(cos, z, k, R_ex)`` returns the power-law exclusion
+correction before bias. Supply positive k in h/Mpc and nonnegative pair
+radii in comoving Mpc/h. Output shape is (n_radius, n_k) with scalar axes
+omitted. Use the same k grid as Phh because the lookup depends on max(kR).
+Each radius is evaluated separately as in Phh. Pmm and Phm batch pairs
+and may differ slightly in numerical integration.
+
+.. code-block:: python
+
+   hh = halomodel.phh(k, ing, cos, z, M_obs)
+   exc = ingredients.p_exc_hat(cos, z, k, hh["R_ex"])
+   Phh_2h = hh["b_sq"][:, None] * (ingredients.p_hat(cos, z, k) - exc)
+
 Halo--matter spectrum
 ---------------------
 
