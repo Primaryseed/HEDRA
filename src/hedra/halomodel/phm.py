@@ -1,4 +1,4 @@
-"""hedra.halomodel_Phm — Halo-matter cross power spectrum P_hm(k).
+"""hedra.halomodel.phm — Halo-matter cross power spectrum P_hm(k).
 
     P_hm(k|M_obs) = P_1h + P_2h + P_hu
 
@@ -16,8 +16,8 @@ Note on rid_factor: the default rid_factor = 2.0 is the halo-catalog cleaning
 radius of the measured P_hm -- the simulation catalogs from which the
 measured P_hm values are computed were cleaned with R_id = 2 R_vir (1+z).
 The parameter is exposed as the explicit `rid_factor` keyword of
-`halo_model_phm` (and of the model-halo ingredients `phm_ingredients_slice` /
-`phm_one_bin`).
+`phm` (and of the model-halo ingredients `_select_ingredients` /
+`_phm_one_bin`).
 
 M_obs is the mean halo mass of each observed halo bin (an input, e.g. the
 measured mean halo mass).  The observed-halo quantities are evaluated
@@ -45,7 +45,7 @@ from hedra import perturbation as pt
 from hedra.ingredients import compute_rho_tilde
 
 
-def phm_ingredients_slice(ingredients, z=None, log_M_lo=11.5, log_M_hi=16.0,
+def _select_ingredients(ingredients, z=None, log_M_lo=11.5, log_M_hi=16.0,
                     rid_factor=2.0):
     """Select the model-halo mass range used by Phm from shared halo ingredients.
 
@@ -98,7 +98,7 @@ def _obs_halo(cos, z, M_obs):
             'R_vir': R_vir, 'h_obs': h_obs}
 
 
-def phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
+def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
                 r_lin, xi_lin, M_obs, rid_factor=2.0,
                 f_unr_k_win=(1e-2, 1e-1)):
     """P_hm components for one observed halo bin. Returns dict or None."""
@@ -141,7 +141,7 @@ def phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
             'b_obs': b_obs, 'f_unr_eff': f_unr_eff}
 
 
-def halo_model_phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
+def phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
                    rid_factor=2.0, hh_backend='spt', bridge_amp_norm='spt',
                    bridge_r_switch=8.0, f_unr_k_win=(1e-2, 1e-1)):
     """Halo-matter cross power spectrum P_hm(k) for observed halo bins.
@@ -183,7 +183,7 @@ def halo_model_phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
     if 'z' not in ingredients or not np.isclose(float(ingredients['z']), float(z)):
         raise ValueError("ingredients['z'] must match z")
     # Select the model-halo range required for this spectrum.
-    ingredients = phm_ingredients_slice(ingredients, z, log_M_lo, log_M_hi, rid_factor)
+    ingredients = _select_ingredients(ingredients, z, log_M_lo, log_M_hi, rid_factor)
 
     # 2-halo backbone (upgrades the CAMB table to kmax = 50 h via P_lin)
     r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
@@ -204,7 +204,7 @@ def halo_model_phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
         M_i = float(M_obs[ib])
         if not (np.isfinite(M_i) and M_i > 0):
             continue
-        r = phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
+        r = _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
                         r_lin, xi_lin, M_i, rid_factor=rid_factor,
                         f_unr_k_win=f_unr_k_win)
         if r is None:

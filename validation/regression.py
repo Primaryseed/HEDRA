@@ -5,9 +5,7 @@ from pathlib import Path
 import numpy as np
 from hedra import config, cosmology, perturbation
 from hedra import ingredients
-from hedra.halomodel_Pmm import halo_model_pk as pmm
-from hedra.halomodel_Phm import halo_model_phm as phm
-from hedra.halomodel_Phh import halo_model_phh as phh
+from hedra.halomodel import pmm, phm, phh
 
 
 def predictions():

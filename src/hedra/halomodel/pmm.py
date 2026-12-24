@@ -5,7 +5,7 @@ import numpy as np
 
 from hedra import halo_statistics as hs
 from hedra import perturbation as pt
-from hedra import subhalo
+from . import subhalo
 from hedra.ingredients import compute_rho_tilde
 
 
@@ -126,7 +126,7 @@ def compute_uu(k, ingredients, cos, uu_backend):
 # Top-level assembly
 # ═══════════════════════════════════════════════════════════════════
 
-def halo_model_pk(k, ingredients, cos, z,
+def pmm(k, ingredients, cos, z,
                   hh_backend='spt', hu_backend='linear', uu_backend='spt',
                   bridge_amp_norm='spt',
                   bridge_r_switch=hs.BRIDGE_R_SWITCH):

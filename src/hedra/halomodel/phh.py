@@ -1,4 +1,4 @@
-"""hedra.halomodel_Phh — Halo auto power spectrum P_hh(k) with universal bias.
+"""hedra.halomodel.phh — Halo auto power spectrum P_hh(k) with universal bias.
 
     P_hh(k|M_obs) = b_hh(nu_ein)^2 * [P_eff(k) - I_xi(k; R_ex)]
     R_ex = 2 * rid_factor * R_vir(M_obs) * (1+z)   (default rid_factor = 2)
@@ -21,7 +21,7 @@ Note on rid_factor: the default rid_factor = 2.0 is the halo-catalog cleaning
 radius of the measured P_hh -- the simulation catalogs from which the
 measured P_hh values are computed were cleaned with R_id = 2 R_vir (1+z).
 The parameter is exposed as the explicit `rid_factor` keyword of
-`halo_model_phh`.
+`phh`.
 
 M_obs is the mean halo mass of each observed halo bin (an input).  Call
 `perturbation.clear_caches()` between independent slices.
@@ -40,11 +40,11 @@ from hedra import perturbation as pt
 # (nu_ein, delta_c = DC) with the sqrt(b_sq) fit parameters.
 # NOTE: this bias is used here ONLY for the halo auto-power amplitude.
 # It is not a replacement for the halo-matter cross bias (config.BIAS_PBS,
-# used in halomodel_Phm) nor for the halo-model bias inside P_mm.
+# used in halomodel.phm) nor for the halo-model bias inside P_mm.
 BHH_PARAMS = {'a': 0.74657056, 'p': -1.19806281, 'b': 0.12409372}
 
 
-def obs_halos(cos, z, M_obs):
+def _obs_halos(cos, z, M_obs):
     """Observed-halo (nu_ein, M_ein).
 
     Evaluated on the whole M_obs array at once (array-nu path).
@@ -83,7 +83,7 @@ def obs_halos(cos, z, M_obs):
     return {'nu_ein': nu_out, 'M_ein': M_out}
 
 
-def halo_model_phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
+def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
                    bridge_amp_norm='spt', bridge_r_switch=8.0,
                    bhh_params=None):
     """Halo auto power spectrum P_hh(k) for observed halo bins.
@@ -125,7 +125,7 @@ def halo_model_phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='sp
         bhh_params = BHH_PARAMS
     n_obs, n_k = len(M_obs), len(k)
 
-    obs = obs_halos(cos, z, M_obs)
+    obs = _obs_halos(cos, z, M_obs)
     nu_ein = obs['nu_ein']
     M_ein = obs['M_ein']
     bhh = np.asarray(hs.bias(nu_ein, cfg.DC, **bhh_params), dtype=float)

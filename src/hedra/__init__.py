@@ -13,10 +13,8 @@ halo_physics     Spherical collapse, peak heights, mass definitions
 halo_profile     Density profiles, c_model/alpha_model, Einasto FT lookup
 halo_statistics  HMF/bias functionals, HRD, k-space exclusion, bridge helpers
 perturbation     PT backends (linear xi, one-loop SPT, k-space interpolation)
-halomodel_Pmm    Halo ingredients + P_mm assembly (1h/2h/hu/uu/subhalo)
-halomodel_Phm    Halo-matter cross P_hm (1h/2h/hu) for observed halo bins
-halomodel_Phh    Halo auto P_hh with the b_hh (Warren-PBS) bias ingredient
-subhalo          Subhalo 1-halo (SHMF) term
+ingredients      Shared halo model ingredients
+halomodel        Matter, halo-matter and halo auto spectra
 config           Model constants and default grids
 """
 
@@ -29,10 +27,7 @@ from . import halo_statistics
 from . import perturbation
 from . import config
 from . import ingredients
-from . import halomodel_Pmm
-from . import halomodel_Phm
-from . import halomodel_Phh
-from . import subhalo
+from . import halomodel
 
 __version__ = "0.1.0"
 
@@ -46,9 +41,6 @@ __all__ = [
     "perturbation",
     "config",
     "ingredients",
-    "halomodel_Pmm",
-    "halomodel_Phm",
-    "halomodel_Phh",
-    "subhalo",
+    "halomodel",
     "__version__",
 ]

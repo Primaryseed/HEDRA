@@ -228,7 +228,7 @@ def interp_linear_power(cos, z, k, kmax_factor=1.05):
 
     The P(k) table spans [min(k)/5, max(k) * kmax_factor] with 800 points.
     kmax_factor = 1.05 (default) gives a CAMB table kmax = 10.5 h for
-    cfg.K_HM; halomodel_Phm uses 5.0 (kmax = 50 h).
+    cfg.K_HM; halomodel.phm uses 5.0 (kmax = 50 h).
     """
     k = np.asarray(k, dtype=float)
     kmin = max(float(np.nanmin(k[k > 0.0])) / 5.0, 1.0e-5)
