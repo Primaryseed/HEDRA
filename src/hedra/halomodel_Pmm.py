@@ -1,7 +1,7 @@
 """
 hedra.halomodel_Pmm — Halo-model P_mm power spectrum assembly.
 
-Halo state construction and selection:
+Halo ingredients construction and selection:
     nu     = DELTA_COLLAPSE / sigma(M, z)
     c      : G(c, neff) solved at nu
     alpha  : step-form model at nu
@@ -33,7 +33,7 @@ from hedra import config as cfg
 
 
 # ═══════════════════════════════════════════════════════════════════
-# Halo state
+# Halo ingredients
 # ═══════════════════════════════════════════════════════════════════
 
 def _einasto_total_mass(cos, z, M, c_arr, a_arr):
@@ -51,8 +51,8 @@ def _einasto_total_mass(cos, z, M, c_arr, a_arr):
     return out
 
 
-def compute_state_arrays(cos, z):
-    """Halo state arrays."""
+def compute_ingredients_arrays(cos, z):
+    """Halo ingredients arrays."""
     M_bins = cfg.M_BINS
     M_mid = cfg.M_MID
     n_bins = cfg.N_BINS
@@ -116,77 +116,77 @@ def rid_factor(cos, z):
     return (p['A0'] + p['A1'] * sig8z) + p['B0'] * np.exp(-alpha_eff / p['C0'])
 
 
-def state_slice(state_arrays, z, R_id_factor=None):
-    """Build the power-spectrum state dict from compute_state_arrays output.
+def ingredients_slice(ingredients_arrays, z, R_id_factor=None):
+    """Build the power-spectrum ingredients dict from compute_ingredients_arrays output.
 
     Applies the log10(M) window [log_M_lo, log_M_hi], sets R_id from the
     R_id/R_vir factor, filters invalid bins, and computes f_halo / f_unr.
 
-    state_arrays : dict returned by compute_state_arrays(cos, z)
+    ingredients_arrays : dict returned by compute_ingredients_arrays(cos, z)
     z            : redshift
-    R_id_factor  : R_id / (R_vir (1+z)); default state_arrays['rid_factor']
-                   (the rid_factor model evaluated in compute_state_arrays)
+    R_id_factor  : R_id / (R_vir (1+z)); default ingredients_arrays['rid_factor']
+                   (the rid_factor model evaluated in compute_ingredients_arrays)
     """
     if R_id_factor is None:
-        R_id_factor = state_arrays['rid_factor']
+        R_id_factor = ingredients_arrays['rid_factor']
     M_mid = cfg.M_MID
     mask = ((np.log10(M_mid) >= cfg.LOG_M_LO) &
             (np.log10(M_mid) <= cfg.LOG_M_HI))
-    state = {
+    ingredients = {
         'z': float(z),
         'M_mid': M_mid[mask],
-        'c_mid': state_arrays['c_mid'][mask],
-        'alpha': state_arrays['alpha_mid'][mask],
-        'M_ein_mid': state_arrays['M_ein_mid'][mask],
-        'nu_ein_mid': state_arrays['nu_ein_mid'][mask],
-        'dlnnu_ein': state_arrays['dlnnu_ein'][mask],
-        'nhalo': state_arrays['nhalo'][mask],
-        'bias': state_arrays['bias'][mask],
-        'R_vir': state_arrays['R_vir'][mask],
-        'r_s': state_arrays['r_s'][mask],
-        'rho_s': state_arrays['rho_s'][mask],
-        'rho_cb': float(state_arrays['rho_cb']),
+        'c_mid': ingredients_arrays['c_mid'][mask],
+        'alpha': ingredients_arrays['alpha_mid'][mask],
+        'M_ein_mid': ingredients_arrays['M_ein_mid'][mask],
+        'nu_ein_mid': ingredients_arrays['nu_ein_mid'][mask],
+        'dlnnu_ein': ingredients_arrays['dlnnu_ein'][mask],
+        'nhalo': ingredients_arrays['nhalo'][mask],
+        'bias': ingredients_arrays['bias'][mask],
+        'R_vir': ingredients_arrays['R_vir'][mask],
+        'r_s': ingredients_arrays['r_s'][mask],
+        'rho_s': ingredients_arrays['rho_s'][mask],
+        'rho_cb': float(ingredients_arrays['rho_cb']),
     }
-    state['R_id'] = R_id_factor * state['R_vir'] * (1.0 + z)
+    ingredients['R_id'] = R_id_factor * ingredients['R_vir'] * (1.0 + z)
 
-    valid = (np.isfinite(state['M_mid'] + state['c_mid'] + state['M_ein_mid']
-                         + state['nu_ein_mid'] + state['dlnnu_ein'] + state['nhalo']
-                         + state['bias'] + state['R_vir'] + state['r_s']
-                         + state['rho_s'] + state['alpha'])
-             & (state['M_ein_mid'] > 0) & (state['dlnnu_ein'] > 0)
-             & (state['nhalo'] >= 0))
+    valid = (np.isfinite(ingredients['M_mid'] + ingredients['c_mid'] + ingredients['M_ein_mid']
+                         + ingredients['nu_ein_mid'] + ingredients['dlnnu_ein'] + ingredients['nhalo']
+                         + ingredients['bias'] + ingredients['R_vir'] + ingredients['r_s']
+                         + ingredients['rho_s'] + ingredients['alpha'])
+             & (ingredients['M_ein_mid'] > 0) & (ingredients['dlnnu_ein'] > 0)
+             & (ingredients['nhalo'] >= 0))
     for key in ['M_mid', 'c_mid', 'alpha', 'M_ein_mid', 'nu_ein_mid',
                 'dlnnu_ein', 'nhalo', 'bias', 'R_vir', 'R_id', 'r_s', 'rho_s']:
-        state[key] = state[key][valid]
-    state['f_halo'] = float(np.sum(state['nhalo'] * state['bias']
-                                   * state['M_ein_mid']) / state['rho_cb'])
-    state['f_unr'] = 1.0 - state['f_halo']
-    return state
+        ingredients[key] = ingredients[key][valid]
+    ingredients['f_halo'] = float(np.sum(ingredients['nhalo'] * ingredients['bias']
+                                   * ingredients['M_ein_mid']) / ingredients['rho_cb'])
+    ingredients['f_unr'] = 1.0 - ingredients['f_halo']
+    return ingredients
 
 
 # ═══════════════════════════════════════════════════════════════════
 # Profile Fourier transforms
 # ═══════════════════════════════════════════════════════════════════
 
-def compute_rho_tilde_arr(state, k, use_lookup=True):
+def compute_rho_tilde_arr(ingredients, k, use_lookup=True):
     """Compute Einasto profile FT for all mass bins."""
     k = np.asarray(k, dtype=float)
-    z = state['z']
+    z = ingredients['z']
     k_phys = k * (1.0 + z)
-    n_bins = len(state['M_mid'])
+    n_bins = len(ingredients['M_mid'])
     rho_tilde = np.zeros((n_bins, len(k)), dtype=float)
     if use_lookup:
         lut = prof.get_einasto_ft_lookup()
         for i in range(n_bins):
             rho_tilde[i] = lut.fourier(
-                k_phys, r_s=state['r_s'][i],
-                rho_s=state['rho_s'][i], alpha=state['alpha'][i])
+                k_phys, r_s=ingredients['r_s'][i],
+                rho_s=ingredients['rho_s'][i], alpha=ingredients['alpha'][i])
         return rho_tilde
     for i in range(n_bins):
         halo = prof.EinastoProfile(
-            r_s=float(state['r_s'][i]),
-            rho_s=float(state['rho_s'][i]),
-            alpha=float(state['alpha'][i]))
+            r_s=float(ingredients['r_s'][i]),
+            rho_s=float(ingredients['rho_s'][i]),
+            alpha=float(ingredients['alpha'][i]))
         rho_tilde[i] = halo.fourier(k_phys)
     return rho_tilde
 
@@ -195,15 +195,15 @@ def compute_rho_tilde_arr(state, k, use_lookup=True):
 # 1-halo term
 # ═══════════════════════════════════════════════════════════════════
 
-def compute_1halo(k, state, rho_tilde):
+def compute_1halo(k, ingredients, rho_tilde):
     """
     P_1h(k) = sum_i n_i * u_i(k)^2 / rho_cb^2 * (1+z)^3
 
     Returns (P_1h, terms).
     """
-    nhalo = state['nhalo']
-    rho_cb = state['rho_cb']
-    z = state['z']
+    nhalo = ingredients['nhalo']
+    rho_cb = ingredients['rho_cb']
+    z = ingredients['z']
     terms = nhalo[:, np.newaxis] * rho_tilde ** 2 / rho_cb ** 2 * (1.0 + z) ** 3
     return np.sum(terms, axis=0), terms
 
@@ -224,7 +224,7 @@ def _build_pair_arrays(n_bins):
             np.asarray(weight, dtype=float))
 
 
-def compute_2halo(k, state, rho_tilde, cos, r_xi, xi_mm,
+def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm,
                   hh_backend, amp_lin, r_switch=None):
     """
     2-halo term via k-space exclusion with the power-law bridge:
@@ -234,12 +234,12 @@ def compute_2halo(k, state, rho_tilde, cos, r_xi, xi_mm,
     r_switch : bridge switch radius (default: hs.BRIDGE_R_SWITCH)
     """
     k = np.asarray(k, dtype=float)
-    nhalo = state['nhalo']
-    bias = state['bias']
-    R_id = state['R_id']
-    rho_cb = state['rho_cb']
+    nhalo = ingredients['nhalo']
+    bias = ingredients['bias']
+    R_id = ingredients['R_id']
+    rho_cb = ingredients['rho_cb']
     idx_i, idx_j, weight = _build_pair_arrays(len(nhalo))
-    P_raw_k = pt.interp_backend_power(cos, state['z'], k, hh_backend)
+    P_raw_k = pt.interp_backend_power(cos, ingredients['z'], k, hh_backend)
 
     _rs = r_switch if r_switch is not None else hs.BRIDGE_R_SWITCH
     P_eff, amp = hs.compute_P_eff_linnorm(
@@ -262,18 +262,18 @@ def compute_2halo(k, state, rho_tilde, cos, r_xi, xi_mm,
 # Halo-unresolved cross term — r-space exclusion
 # ═══════════════════════════════════════════════════════════════════
 
-def compute_hu(k, state, rho_tilde, cos, hu_backend):
+def compute_hu(k, ingredients, rho_tilde, cos, hu_backend):
     """
     P_hu(k) via r-space exclusion (FFTLog per unique R_ex).
 
     R_ex = R_id(M_i) for each halo bin.
     """
-    nhalo = state['nhalo']
-    bias = state['bias']
-    rho_cb = state['rho_cb']
-    f_unr = state['f_unr']
-    R_id = state['R_id']
-    z = state['z']
+    nhalo = ingredients['nhalo']
+    bias = ingredients['bias']
+    rho_cb = ingredients['rho_cb']
+    f_unr = ingredients['f_unr']
+    R_id = ingredients['R_id']
+    z = ingredients['z']
     r_hu, xi_hu = pt.compute_xi_backend(cos, z, backend=hu_backend)
 
     hu_terms = []
@@ -289,7 +289,7 @@ def compute_hu(k, state, rho_tilde, cos, hu_backend):
         hu_terms.append(term)
     hu_terms = np.asarray(hu_terms)
     P_hu = np.sum(hu_terms, axis=0)
-    P_backbone = pt.interp_backend_power(cos, state['z'], k, hu_backend)
+    P_backbone = pt.interp_backend_power(cos, ingredients['z'], k, hu_backend)
     return P_hu, hu_terms, P_backbone
 
 
@@ -297,10 +297,10 @@ def compute_hu(k, state, rho_tilde, cos, hu_backend):
 # Unresolved-unresolved auto term
 # ═══════════════════════════════════════════════════════════════════
 
-def compute_uu(k, state, cos, uu_backend):
+def compute_uu(k, ingredients, cos, uu_backend):
     """P_uu = f_unr^2 * P_backbone."""
-    P_backbone = pt.interp_backend_power(cos, state['z'], k, uu_backend)
-    P_uu = state['f_unr'] ** 2 * P_backbone
+    P_backbone = pt.interp_backend_power(cos, ingredients['z'], k, uu_backend)
+    P_uu = ingredients['f_unr'] ** 2 * P_backbone
     return P_uu, P_backbone
 
 
@@ -308,7 +308,7 @@ def compute_uu(k, state, cos, uu_backend):
 # Top-level assembly
 # ═══════════════════════════════════════════════════════════════════
 
-def halo_model_pk(k, state, cos, z,
+def halo_model_pk(k, ingredients, cos, z,
                   hh_backend='spt', hu_backend='linear', uu_backend='spt',
                   bridge_amp_norm='spt',
                   bridge_r_switch=hs.BRIDGE_R_SWITCH):
@@ -318,7 +318,7 @@ def halo_model_pk(k, state, cos, z,
     Parameters
     ----------
     k : ndarray [h/Mpc]
-    state : dict from halomodel_Pmm.state_slice()
+    ingredients : dict from halomodel_Pmm.ingredients_slice()
     cos : Cosmology
     z : float
     hh_backend, hu_backend, uu_backend : PT backends ('linear' or 'spt');
@@ -335,28 +335,28 @@ def halo_model_pk(k, state, cos, z,
     t0 = time.perf_counter()
     k = np.asarray(k, dtype=float)
 
-    rho_tilde = compute_rho_tilde_arr(state, k)
+    rho_tilde = compute_rho_tilde_arr(ingredients, k)
     r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
     amp_lin = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
                                     r_switch=bridge_r_switch)
 
-    P_1h, P_1h_terms = compute_1halo(k, state, rho_tilde)
+    P_1h, P_1h_terms = compute_1halo(k, ingredients, rho_tilde)
     P_2h, P_2h_pairs, P_2h_info = compute_2halo(
-        k, state, rho_tilde, cos, r_xi, xi_mm,
+        k, ingredients, rho_tilde, cos, r_xi, xi_mm,
         hh_backend=hh_backend, amp_lin=amp_lin, r_switch=bridge_r_switch)
     P_hu, P_hu_terms, P_hu_backbone = compute_hu(
-        k, state, rho_tilde, cos, hu_backend=hu_backend)
-    P_uu, P_uu_backbone = compute_uu(k, state, cos, uu_backend=uu_backend)
+        k, ingredients, rho_tilde, cos, hu_backend=hu_backend)
+    P_uu, P_uu_backbone = compute_uu(k, ingredients, cos, uu_backend=uu_backend)
 
     P_lin = pt.interp_linear_power(cos, z, k)
 
     A_sub = subhalo.a_sub(cos, z)
-    P_sub = A_sub * subhalo.compute_subhalo_1h(cos, state, k)
+    P_sub = A_sub * subhalo.compute_subhalo_1h(cos, ingredients, k)
     P_tot = P_1h + P_2h + P_hu + P_uu + P_sub
 
     return {
         'z': z,
-        'k': k, 'state': state, 'rho_tilde': rho_tilde,
+        'k': k, 'ingredients': ingredients, 'rho_tilde': rho_tilde,
         'P_1h': P_1h, 'P_2h': P_2h, 'P_hu': P_hu, 'P_uu': P_uu,
         'P_sub': P_sub, 'P_tot': P_tot, 'P_lin': P_lin,
         'A_sub': A_sub,

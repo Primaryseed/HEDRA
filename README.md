@@ -63,9 +63,9 @@ cos = cosmology.set_cosmos(
     As=2.105e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06, z_list=[z],
 )
 
-arrays = halomodel_Pmm.compute_state_arrays(cos, z)
-state = halomodel_Pmm.state_slice(arrays, z)
-Pmm = halomodel_Pmm.halo_model_pk(k, state, cos, z)["P_tot"]
+arrays = halomodel_Pmm.compute_ingredients_arrays(cos, z)
+ingredients = halomodel_Pmm.ingredients_slice(arrays, z)
+Pmm = halomodel_Pmm.halo_model_pk(k, ingredients, cos, z)["P_tot"]
 ```
 
 The first call builds an Einasto Fourier transform table for reuse in the
@@ -85,13 +85,13 @@ logM = np.log10(config.M_MID)
 in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
 nhalo = arrays["nhalo"]  # physical number density per fine mass bin
 M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
-Phm = halomodel_Phm.halo_model_phm(k, state, cos, z, M_obs)["Phm"]
+Phm = halomodel_Phm.halo_model_phm(k, ingredients, cos, z, M_obs)["Phm"]
 ```
 
 ### Halo auto spectrum
 
 ```python
-Phh_2h = halomodel_Phh.halo_model_phh(k, state, cos, z, M_obs)["Phh"]
+Phh_2h = halomodel_Phh.halo_model_phh(k, ingredients, cos, z, M_obs)["Phh"]
 
 # Only the halo auto spectrum has a one-halo term from halo self-pairs.
 # This shot noise is constant in k. Use the comoving density of each bin.

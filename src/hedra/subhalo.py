@@ -1,6 +1,6 @@
 """hedra.subhalo — Subhalo 1-halo contribution (SHMF).
 
-    compute_subhalo_1h(cos, state, k)
+    compute_subhalo_1h(cos, ingredients, k)
 
 Paper (Sec. 4.2) definitions:
 
@@ -47,15 +47,15 @@ def a_sub(cos, z):
     return float(amp * sigma8_cb(cos, z) ** beta)
 
 
-def compute_subhalo_1h(cos, state, k):
-    """Unit-amplitude (A_sub = 1) subhalo 1-halo term for one (ic, z) state."""
-    z = state['z']
+def compute_subhalo_1h(cos, ingredients, k):
+    """Unit-amplitude (A_sub = 1) subhalo 1-halo term for one cosmology and redshift."""
+    z = ingredients['z']
     alpha_sub = cfg.ALPHA_SUB
     M0 = cfg.M0_SUB
     M_sub_min = cfg.M_SUB_MIN
 
-    M_host = np.full_like(state['M_mid'], np.nan)
-    for i, (M_i, c_i, a_i) in enumerate(zip(state['M_mid'], state['c_mid'], state['alpha'])):
+    M_host = np.full_like(ingredients['M_mid'], np.nan)
+    for i, (M_i, c_i, a_i) in enumerate(zip(ingredients['M_mid'], ingredients['c_mid'], ingredients['alpha'])):
         if not np.isfinite(M_i + c_i + a_i):
             continue
         halo = prof.EinastoProfile.from_mass(
@@ -68,7 +68,7 @@ def compute_subhalo_1h(cos, state, k):
         except ValueError:
             pass
 
-    ok = np.isfinite(M_host) & (M_host > M_sub_min) & (state['nhalo'] >= 0)
+    ok = np.isfinite(M_host) & (M_host > M_sub_min) & (ingredients['nhalo'] >= 0)
     if not np.any(ok):
         return np.zeros(len(k))
 
@@ -85,7 +85,7 @@ def compute_subhalo_1h(cos, state, k):
     N_bin = pref * ((m_lo / M0) ** (-alpha_sub)
                     - (m_hi / M0) ** (-alpha_sub)) / alpha_sub
     N_bin = np.where(valid_sub, N_bin, 0.0)
-    n_sub = np.sum(state['nhalo'][ok, np.newaxis] * N_bin, axis=0)
+    n_sub = np.sum(ingredients['nhalo'][ok, np.newaxis] * N_bin, axis=0)
 
     c_sub = c_model(cos, z, m_sub)
     nu_sub = hp.nu_m(cos, z, m_sub, use_fitting_formula=False)
@@ -106,5 +106,5 @@ def compute_subhalo_1h(cos, state, k):
             4 * np.pi * rho * r ** 2 * np.sinc(kr / np.pi), r, axis=1)
 
     return np.nansum(
-        n_sub[:, None] * rho_tilde_sub ** 2 / state['rho_cb'] ** 2 * (1 + z) ** 3,
+        n_sub[:, None] * rho_tilde_sub ** 2 / ingredients['rho_cb'] ** 2 * (1 + z) ** 3,
         axis=0)
