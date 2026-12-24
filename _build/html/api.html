@@ -104,7 +104,26 @@ are supplied separately to the two halo spectra.</p>
 <p>To inspect the full mass grid, call <code class="docutils literal notranslate"><span class="pre">arrays</span> <span class="pre">=</span> <span class="pre">hedra.ingredients.compute_arrays(cos,</span> <span class="pre">z)</span></code>
 and then <code class="docutils literal notranslate"><span class="pre">ing</span> <span class="pre">=</span> <span class="pre">hedra.ingredients.select(arrays,</span> <span class="pre">z)</span></code>. Selection applies the
 mass window, filters invalid bins and computes the unresolved fraction.
-Use <code class="docutils literal notranslate"><span class="pre">hedra.ingredients.compute_rho_tilde(ing,</span> <span class="pre">k)</span></code> for Fourier profiles.</p>
+The selected dictionary contains these fields in order.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">M</span></code> holds virial mass centers in solar masses divided by h. Each row of
+<code class="docutils literal notranslate"><span class="pre">M_bounds</span></code> holds the lower and upper edges of the same bin, even after filtering.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">nu</span></code> is the virial peak height. <code class="docutils literal notranslate"><span class="pre">M_ein</span></code> and <code class="docutils literal notranslate"><span class="pre">nu_ein</span></code> refer to the total
+Einasto mass and its peak height. <code class="docutils literal notranslate"><span class="pre">R_vir</span></code> is the physical virial radius.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">c</span></code>, <code class="docutils literal notranslate"><span class="pre">alpha</span></code>, <code class="docutils literal notranslate"><span class="pre">r_s</span></code> and <code class="docutils literal notranslate"><span class="pre">rho_s</span></code> describe the Einasto profile.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">nhalo</span></code> is physical number density integrated over each bin. <code class="docutils literal notranslate"><span class="pre">bias</span></code>
+is the linear bias used by the matter and halo–matter spectra.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">f_halo</span></code> sums <code class="docutils literal notranslate"><span class="pre">nhalo</span> <span class="pre">*</span> <span class="pre">M_ein</span> <span class="pre">/</span> <span class="pre">cos.rho_cb(z)</span></code>. The clustering fraction
+<code class="docutils literal notranslate"><span class="pre">F_halo</span></code> also weights each bin by <code class="docutils literal notranslate"><span class="pre">bias</span></code>. Their complements are
+<code class="docutils literal notranslate"><span class="pre">f_unr</span></code> and <code class="docutils literal notranslate"><span class="pre">F_unr</span></code>, respectively.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cos</span></code> references the input cosmology object and <code class="docutils literal notranslate"><span class="pre">z</span></code> records the redshift.
+Use the same cosmology and redshift for all spectrum calls.</p></li>
+</ul>
+<p>Only the full grid retains <code class="docutils literal notranslate"><span class="pre">dlnnu_ein</span></code>. Matter power uses a fitted depletion
+radius internally. For both halo spectra set <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code> to the catalog
+cleaning factor (default 2). The halo–matter result includes the effective
+coupling <code class="docutils literal notranslate"><span class="pre">F_unr_eff</span></code> for each observed bin.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">hedra.ingredients.compute_rho_tilde(ing,</span> <span class="pre">k)</span></code> for Fourier profiles.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.pmm(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z)</span></code> accepts <code class="docutils literal notranslate"><span class="pre">k</span></code> in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and returns a
 dictionary. Its <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> entry is the sum of <code class="docutils literal notranslate"><span class="pre">P_1h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_2h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_hu</span></code>,
 <code class="docutils literal notranslate"><span class="pre">P_uu</span></code>, and <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>. Optional controls include the perturbation-theory

@@ -44,10 +44,10 @@ cleaned using :math:`R_{\rm id}=2R_{\rm vir}`.
 .. code-block:: python
 
    bins = [(12.5, 13), (13.5, 14), (14.5, 15)]
-   logM = np.log10(ing["M_mid"])
+   logM = np.log10(ing["M"])
    in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
    nhalo = ing["nhalo"]
-   M_obs = [np.average(ing["M_mid"][b], weights=nhalo[b]) for b in in_bin]
+   M_obs = [np.average(ing["M"][b], weights=nhalo[b]) for b in in_bin]
    Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
    Phh_2h = halomodel.phh(k, ing, cos, z, M_obs)["Phh"]
 

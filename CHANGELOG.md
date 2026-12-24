@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Breaking**. Existing clustering weights move from `f_halo` and `f_unr`
+  to `F_halo` and `F_unr`. Lowercase keys now return mass fractions.
+  The Phm diagnostic is now `F_unr_eff`.
+- Drop the `_mid` suffix from array keys. Add `M_bounds`, `nu`, `cos` and
+  redshift metadata. Use `cos.rho_cb(z)` for density. Only `compute_arrays`
+  returns `dlnnu_ein`. Pmm now evaluates its fitted radius internally.
+  The `select` argument `R_id_factor` has been removed.
+
 - Build shared inputs with `ingredients.compute(cos, z)`. For the full grid
   use `ingredients.compute_arrays` followed by `ingredients.select`.
 - Replace the three `halomodel_P*` modules with `halomodel.pmm`,

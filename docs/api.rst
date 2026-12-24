@@ -24,6 +24,26 @@ are supplied separately to the two halo spectra.
 To inspect the full mass grid, call ``arrays = hedra.ingredients.compute_arrays(cos, z)``
 and then ``ing = hedra.ingredients.select(arrays, z)``. Selection applies the
 mass window, filters invalid bins and computes the unresolved fraction.
+The selected dictionary contains these fields in order.
+
+* ``M`` holds virial mass centers in solar masses divided by h. Each row of
+  ``M_bounds`` holds the lower and upper edges of the same bin, even after filtering.
+* ``nu`` is the virial peak height. ``M_ein`` and ``nu_ein`` refer to the total
+  Einasto mass and its peak height. ``R_vir`` is the physical virial radius.
+* ``c``, ``alpha``, ``r_s`` and ``rho_s`` describe the Einasto profile.
+* ``nhalo`` is physical number density integrated over each bin. ``bias``
+  is the linear bias used by the matter and halo--matter spectra.
+* ``f_halo`` sums ``nhalo * M_ein / cos.rho_cb(z)``. The clustering fraction
+  ``F_halo`` also weights each bin by ``bias``. Their complements are
+  ``f_unr`` and ``F_unr``, respectively.
+* ``cos`` references the input cosmology object and ``z`` records the redshift.
+  Use the same cosmology and redshift for all spectrum calls.
+
+Only the full grid retains ``dlnnu_ein``. Matter power uses a fitted depletion
+radius internally. For both halo spectra set ``rid_factor`` to the catalog
+cleaning factor (default 2). The halo--matter result includes the effective
+coupling ``F_unr_eff`` for each observed bin.
+
 Use ``hedra.ingredients.compute_rho_tilde(ing, k)`` for Fourier profiles.
 
 ``hedra.halomodel.pmm(k, ing, cos, z)`` accepts ``k`` in :math:`h/\mathrm{Mpc}` and returns a
