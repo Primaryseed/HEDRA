@@ -115,10 +115,14 @@ Einasto mass and its peak height. <code class="docutils literal notranslate"><sp
 is the linear bias used by the matter and halo–matter spectra.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">f_halo</span></code> sums <code class="docutils literal notranslate"><span class="pre">nhalo</span> <span class="pre">*</span> <span class="pre">M_ein</span> <span class="pre">/</span> <span class="pre">cos.rho_cb(z)</span></code>. The clustering fraction
 <code class="docutils literal notranslate"><span class="pre">F_halo</span></code> also weights each bin by <code class="docutils literal notranslate"><span class="pre">bias</span></code>. Their complements are
-<code class="docutils literal notranslate"><span class="pre">f_unr</span></code> and <code class="docutils literal notranslate"><span class="pre">F_unr</span></code>, respectively.</p></li>
+<code class="docutils literal notranslate"><span class="pre">f_unr</span></code> and <code class="docutils literal notranslate"><span class="pre">F_unr</span></code>, respectively. If <code class="docutils literal notranslate"><span class="pre">F_halo</span></code> exceeds unity,
+selection warns and sets <code class="docutils literal notranslate"><span class="pre">F_unr</span></code> to zero. The original integral
+remains visible, so the two clustering fractions then sum to more than one.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">cos</span></code> references the input cosmology object and <code class="docutils literal notranslate"><span class="pre">z</span></code> records the redshift.
 Use the same cosmology and redshift for all spectrum calls.</p></li>
 </ul>
+<p>The integration limits follow the simulation calibration in config.
+Phm inherits these limits. Pass optional Phm controls by keyword.</p>
 <p>Only the full grid retains <code class="docutils literal notranslate"><span class="pre">dlnnu_ein</span></code>. Matter power uses a fitted depletion
 radius internally. For both halo spectra set <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code> to the catalog
 cleaning factor (default 2). The halo–matter result includes the effective

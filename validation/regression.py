@@ -39,7 +39,7 @@ def predictions():
         weights = ing["nhalo"] * ing["M_ein"] / cos.rho_cb(z)
         for prefix, expected in (("f", weights.sum()), ("F", weights @ ing["bias"])):
             np.testing.assert_allclose(ing[prefix + "_halo"], expected, rtol=1e-12)
-            np.testing.assert_allclose(ing[prefix + "_unr"], 1 - expected, atol=1e-14)
+            np.testing.assert_allclose(ing[prefix + "_unr"], (max(0, 1 - expected) if prefix == "F" else 1 - expected), atol=1e-14)
         return cos, ing
 
     snaps = [float(config.Z_LIST[i]) for i in config.ISNAP_ARR]

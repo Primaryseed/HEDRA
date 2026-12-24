@@ -17,6 +17,8 @@ Mass bins: logspace(10, 16, 61) — 60 bins at 0.1 dex spacing.
 
 """
 
+import warnings
+
 import numpy as np
 
 from hedra import halo_physics as hp
@@ -101,6 +103,11 @@ def compute_arrays(cos, z):
     }
 
 
+def _unresolved_bias(F_unr, f_unr):
+    """Signed closure bias before clipping. Undefined without unresolved mass."""
+    return F_unr / f_unr if f_unr > 0 else None
+
+
 def select(ingredients_arrays, z):
     """Filter model bins and recompute mass and clustering fractions.
 
@@ -121,8 +128,20 @@ def select(ingredients_arrays, z):
     rho_cb = float(a['cos'].rho_cb(z))
     f_halo = float(np.sum(ing['nhalo'] * ing['M_ein']) / rho_cb)
     F_halo = float(np.sum(ing['nhalo'] * ing['bias'] * ing['M_ein']) / rho_cb)
-    ing.update(f_halo=f_halo, f_unr=1.0 - f_halo,
-               F_halo=F_halo, F_unr=1.0 - F_halo,
+    f_unr = 1.0 - f_halo
+    F_unr = 1.0 - F_halo
+    # Diagnostic only. Keep Pmm exclusion unchanged pending the A3.2 test.
+    b_unr = _unresolved_bias(F_unr, f_unr)
+    if F_unr < 0:
+        warnings.warn(
+            f"F_halo={F_halo!r} exceeds unity (raw F_unr={F_unr!r}, "
+            f"raw b_unr={b_unr!r}). Clipping F_unr to zero leaves "
+            "F_halo + F_unr above unity.",
+            RuntimeWarning, stacklevel=2,
+        )
+        F_unr = 0.0
+    ing.update(f_halo=f_halo, f_unr=f_unr,
+               F_halo=F_halo, F_unr=F_unr,
                cos=a['cos'], z=a['z'])
     return ing
 

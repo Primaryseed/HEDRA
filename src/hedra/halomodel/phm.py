@@ -45,18 +45,16 @@ from hedra import perturbation as pt
 from hedra.ingredients import compute_rho_tilde
 
 
-def _select_ingredients(ingredients, z=None, log_M_lo=11.5, log_M_hi=16.0,
+def _select_ingredients(ingredients, z=None, *,
                     rid_factor=2.0):
     """Select the model-halo mass range used by Phm from shared halo ingredients.
 
-    Applies the log10(M) window [log_M_lo, log_M_hi] (default 11.5-16,
-    45 bins), sets R_id = rid_factor * R_vir * (1+z) (default 2.0 = the
-    halo-catalog cleaning radius of the measured P_hm), uses prefiltered bins.
+    Apply the calibrated mass window from config and the catalog radius.
     """
     z = float(ingredients['z'] if z is None else z)
     M = np.asarray(ingredients['M'])
     logM = np.log10(M)
-    mask = (logM >= log_M_lo) & (logM <= log_M_hi)
+    mask = (logM >= cfg.LOG_M_LO) & (logM <= cfg.LOG_M_HI)
     fields = ('M', 'nhalo', 'bias', 'R_vir', 'r_s', 'rho_s', 'alpha')
     selected = {key: ingredients[key][mask] for key in fields}
     selected['z'] = z
@@ -126,7 +124,7 @@ def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
             'b_obs': b_obs, 'F_unr_eff': F_unr_eff}
 
 
-def phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
+def phm(k, ingredients, cos, z, M_obs, *,
                    rid_factor=2.0, hh_backend='spt', bridge_amp_norm='spt',
                    bridge_r_switch=8.0, f_unr_k_win=(1e-2, 1e-1)):
     """Halo-matter cross power spectrum P_hm(k) for observed halo bins.
@@ -139,9 +137,6 @@ def phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
     z : float
     M_obs : array-like (n_obs,)
         Mean halo masses of the observed bins [M_sun / h].
-    log_M_lo, log_M_hi : float
-        Model-halo mass window on log10(M / (M_sun/h)); default 11.5-16.0
-        (45 bins, 0.1 dex).
     rid_factor : float
         R_id = rid_factor * R_vir * (1+z); default 2.0 = the halo-catalog
         cleaning radius of the measured P_hm (the simulation catalogs used
@@ -168,7 +163,7 @@ def phm(k, ingredients, cos, z, M_obs, log_M_lo=11.5, log_M_hi=16.0,
     if 'z' not in ingredients or not np.isclose(float(ingredients['z']), float(z)):
         raise ValueError("ingredients['z'] must match z")
     # Select the model-halo range required for this spectrum.
-    ingredients = _select_ingredients(ingredients, z, log_M_lo, log_M_hi, rid_factor)
+    ingredients = _select_ingredients(ingredients, z, rid_factor=rid_factor)
 
     # 2-halo backbone (upgrades the CAMB table to kmax = 50 h via P_lin)
     r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)

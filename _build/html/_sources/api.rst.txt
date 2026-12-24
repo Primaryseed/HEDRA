@@ -35,9 +35,14 @@ The selected dictionary contains these fields in order.
   is the linear bias used by the matter and halo--matter spectra.
 * ``f_halo`` sums ``nhalo * M_ein / cos.rho_cb(z)``. The clustering fraction
   ``F_halo`` also weights each bin by ``bias``. Their complements are
-  ``f_unr`` and ``F_unr``, respectively.
+  ``f_unr`` and ``F_unr``, respectively. If ``F_halo`` exceeds unity,
+  selection warns and sets ``F_unr`` to zero. The original integral
+  remains visible, so the two clustering fractions then sum to more than one.
 * ``cos`` references the input cosmology object and ``z`` records the redshift.
   Use the same cosmology and redshift for all spectrum calls.
+
+The integration limits follow the simulation calibration in config.
+Phm inherits these limits. Pass optional Phm controls by keyword.
 
 Only the full grid retains ``dlnnu_ein``. Matter power uses a fitted depletion
 radius internally. For both halo spectra set ``rid_factor`` to the catalog

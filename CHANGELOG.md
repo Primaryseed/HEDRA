@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Phm inherits both integration limits from config. Remove `log_M_lo` and
+  `log_M_hi` from calls and pass optional Phm arguments by keyword.
+- Warn and floor negative `F_unr` at zero while retaining the measured
+  integral `F_halo`. See validation/A3.2.md for the pending exclusion test.
+
 - **Breaking**. Existing clustering weights move from `f_halo` and `f_unr`
   to `F_halo` and `F_unr`. Lowercase keys now return mass fractions.
   The Phm diagnostic is now `F_unr_eff`.
