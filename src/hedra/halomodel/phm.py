@@ -8,7 +8,7 @@
         R_id = rid_factor * R_vir * (1+z)  (default rid_factor = 2.0)
     P_1h(k|M_obs) = u_obs(k) / rho_cb * (1+z)^3
     P_2h(k|M_obs) = sum_j n_j rho_tilde_j(k) b_obs b_j
-                    [P_eff(k) - I_xi(k; R_id_obs + R_id_j)] / rho_cb
+                    [P_hat(k) - I_xi(k; R_id_obs + R_id_j)] / rho_cb
     P_hu(k|M_obs) = F_unr_eff * b_obs * xi2P(xi_lin * Theta(r - R_id_obs))
     F_unr_eff     = max(0, b_obs - <(P_1h + P_2h)/P_lin>_{0.01<k<0.1}) / b_obs
 
@@ -92,7 +92,7 @@ def _compute_F_unr_eff(b_obs, P_1h, P_2h, P_lin, f_unr):
     return coupling, coupling / f_unr if f_unr > 0 else np.nan
 
 
-def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
+def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_hat, amp_r0, P_lin_k,
                  r_lin, xi_lin, M_obs, rid_factor, f_unr, n_k, closure):
     """P_hm components for one observed halo bin. Returns dict or None."""
     k = np.asarray(k, dtype=float)
@@ -110,13 +110,13 @@ def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
     P_1h = u_obs / rho_cb * (1.0 + z) ** 3
 
     R_ex = R_id_obs + ingredients['R_id']
-    Ixi = hs.compute_I_xi(k[:n_k], R_ex, amp)
+    Ixi = hs.compute_I_xi(k[:n_k], R_ex, amp_r0)
     if len(k) > n_k:
         # Match the default lookup resolution, which depends on max(kR).
-        fixed = hs.compute_I_xi(cfg.K_HM, R_ex, amp)
+        fixed = hs.compute_I_xi(cfg.K_HM, R_ex, amp_r0)
         Ixi = np.vstack((Ixi, fixed[closure]))
     b1b2 = b_obs * ingredients['bias']
-    P_hh_cross = b1b2[np.newaxis, :] * (P_eff[:, np.newaxis] - Ixi)
+    P_hh_cross = b1b2[np.newaxis, :] * (P_hat[:, np.newaxis] - Ixi)
     P_2h = np.sum(ingredients['nhalo'][:, np.newaxis] * rho_tilde_model
                   * P_hh_cross.T, axis=0) / rho_cb
 
@@ -194,14 +194,14 @@ def phm(k, ingredients, cos, z, M_obs, *,
     ingredients = _select_ingredients(ingredients, z, rid_factor=rid_factor)
 
     # 2-halo backbone (upgrades the CAMB table to kmax = 50 h via P_lin)
-    r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
-    amp_lin = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
+    r_xi, xi_backend = pt.compute_xi_backend(cos, z, backend=hh_backend)
+    amp_r0 = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
                                     r_switch=bridge_r_switch)
-    P_raw_k = pt.interp_backend_power(cos, z, output_k, hh_backend)
+    P_backend = pt.interp_backend_power(cos, z, output_k, hh_backend)
     if len(k) > n_k:
         reference = pt.interp_backend_power(cos, z, cfg.K_HM, hh_backend)
-        P_raw_k = np.concatenate((P_raw_k, reference[closure]))
-    P_eff, amp = hs.compute_P_eff_linnorm(k, P_raw_k, r_xi, xi_mm, amp_lin,
+        P_backend = np.concatenate((P_backend, reference[closure]))
+    P_hat, _ = hs.compute_P_eff_linnorm(k, P_backend, r_xi, xi_backend, amp_r0,
                                           r_switch=bridge_r_switch)
     linear_grid = cfg.K_HM if len(k) > n_k else output_k
     P_lin_k = pt.interp_linear_power(cos, z, linear_grid, kmax_factor=5.0)[closure]
@@ -217,7 +217,7 @@ def phm(k, ingredients, cos, z, M_obs, *,
         M_i = float(M_obs[ib])
         if not (np.isfinite(M_i) and M_i > 0):
             continue
-        r = _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
+        r = _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_hat, amp_r0, P_lin_k,
                         r_lin, xi_lin, M_i, rid_factor, f_unr, n_k, closure)
         if r is None:
             continue

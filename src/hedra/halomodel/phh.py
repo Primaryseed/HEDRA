@@ -1,9 +1,9 @@
 """hedra.halomodel.phh — Halo auto power spectrum P_hh(k) with universal bias.
 
-    P_hh(k|M_obs) = b_hh(nu_ein)^2 * [P_eff(k) - I_xi(k; R_ex)]
+    P_hh(k|M_obs) = b_hh(nu_ein)^2 * [P_hat(k) - I_xi(k; R_ex)]
     R_ex = 2 * rid_factor * R_vir(M_obs) * (1+z)   (default rid_factor = 2)
 
-P_eff is the same 2-halo backbone as P_mm / P_hm: the PT backend power
+P_hat is the same 2-halo backbone as P_mm / P_hm: the PT backend power
 (default SPT) plus the power-law bridge (r_switch = 8 Mpc/h, amplitude
 from the backend xi at r_switch); I_xi is the Fourier transform of the
 power-law xi inside the exclusion radius R_ex.  The observed-halo
@@ -112,8 +112,8 @@ def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
 
     Returns
     -------
-    dict with k, P_eff (n_k), Phh (n_obs, n_k), bhh, b_sq, R_ex, nu_ein,
-    M_ein (each (n_obs)), amp (bridge amplitude).
+    dict with k, P_eff (P_hat, shape (n_k,)), Phh (n_obs, n_k), bhh, b_sq, R_ex, nu_ein,
+    M_ein (each (n_obs)), amp (power-law amplitude at r0).
     """
     if k is None:
         k = cfg.K_HM
@@ -130,12 +130,12 @@ def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
     M_ein = obs['M_ein']
     bhh = np.asarray(hs.bias(nu_ein, cfg.DC, **bhh_params), dtype=float)
 
-    # 2-halo backbone (shared P_eff for all observed bins)
-    r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
-    amp_lin = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
+    # 2-halo backbone (shared P_hat for all observed bins)
+    r_xi, xi_backend = pt.compute_xi_backend(cos, z, backend=hh_backend)
+    amp_r0 = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
                                     r_switch=bridge_r_switch)
-    P_raw_k = pt.interp_backend_power(cos, z, k, hh_backend)
-    P_eff, amp = hs.compute_P_eff_linnorm(k, P_raw_k, r_xi, xi_mm, amp_lin,
+    P_backend = pt.interp_backend_power(cos, z, k, hh_backend)
+    P_hat, _ = hs.compute_P_eff_linnorm(k, P_backend, r_xi, xi_backend, amp_r0,
                                           r_switch=bridge_r_switch)
 
     R_ex = np.full(n_obs, np.nan)
@@ -150,10 +150,10 @@ def phh(k, ingredients, cos, z, M_obs, rid_factor=2.0, hh_backend='spt',
         for j in idx:
             # per-bin I_xi (scalar R_ex): the lookup-table x_max depends on
             # kR.max, so it is called bin by bin
-            Ixi = hs.compute_I_xi(k, R_ex[j], amp)[:, 0]
-            Phh[j] = bhh[j] ** 2 * (P_eff - Ixi)
+            Ixi = hs.compute_I_xi(k, R_ex[j], amp_r0)[:, 0]
+            Phh[j] = bhh[j] ** 2 * (P_hat - Ixi)
 
     return {'z': float(z), 'k': k, 'M_obs': M_obs, 'Phh': Phh,
             'bhh': bhh, 'b_sq': bhh ** 2, 'R_ex': R_ex,
             'nu_ein': nu_ein, 'M_ein': M_ein,
-            'P_eff': P_eff, 'amp': float(amp)}
+            'P_eff': P_hat, 'amp': float(amp_r0)}

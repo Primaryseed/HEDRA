@@ -52,12 +52,12 @@ def _build_pair_arrays(n_bins):
             np.asarray(weight, dtype=float))
 
 
-def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm, R_id,
-                  hh_backend, amp_lin, r_switch=None):
+def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_backend, R_id,
+                  hh_backend, amp_r0, r_switch=None):
     """
     2-halo term via k-space exclusion with the power-law bridge:
 
-        P_hh = b1 b2 [P_eff(k) - I_xi(k; R_id_i + R_id_j)]
+        P_hh = b1 b2 [P_hat(k) - I_xi(k; R_id_i + R_id_j)]
 
     r_switch : bridge switch radius (default: hs.BRIDGE_R_SWITCH)
     """
@@ -66,21 +66,21 @@ def compute_2halo(k, ingredients, rho_tilde, cos, r_xi, xi_mm, R_id,
     bias = ingredients['bias']
     rho_cb = float(ingredients['cos'].rho_cb(ingredients['z']))
     idx_i, idx_j, weight = _build_pair_arrays(len(nhalo))
-    P_raw_k = pt.interp_backend_power(cos, ingredients['z'], k, hh_backend)
+    P_backend = pt.interp_backend_power(cos, ingredients['z'], k, hh_backend)
 
     _rs = r_switch if r_switch is not None else hs.BRIDGE_R_SWITCH
-    P_eff, amp = hs.compute_P_eff_linnorm(
-        k, P_raw_k, r_xi, xi_mm, amp_lin, r_switch=_rs)
-    Ixi = hs.compute_I_xi(k, R_id[idx_i] + R_id[idx_j], amp)
+    P_hat, _ = hs.compute_P_eff_linnorm(
+        k, P_backend, r_xi, xi_backend, amp_r0, r_switch=_rs)
+    Ixi = hs.compute_I_xi(k, R_id[idx_i] + R_id[idx_j], amp_r0)
 
     b1b2_all = bias[idx_i] * bias[idx_j]
-    P_hh = b1b2_all[np.newaxis, :] * (P_eff[:, np.newaxis] - Ixi)
+    P_hh = b1b2_all[np.newaxis, :] * (P_hat[:, np.newaxis] - Ixi)
     n_u_prod = (nhalo[idx_i, np.newaxis] * rho_tilde[idx_i]
                 * nhalo[idx_j, np.newaxis] * rho_tilde[idx_j])
     pair_terms = weight[:, np.newaxis] * n_u_prod * P_hh.T / rho_cb ** 2
     P_2h = np.sum(pair_terms, axis=0)
     info = {'mode': 'kspace', 'backend': hh_backend,
-            'P_raw_k': P_raw_k, 'P_eff': P_eff, 'bridge_amp': amp,
+            'P_raw_k': P_backend, 'P_eff': P_hat, 'bridge_amp': amp_r0,
             'n_pairs': len(idx_i)}
     return P_2h, pair_terms, info
 
@@ -165,14 +165,14 @@ def pmm(k, ingredients, cos, z,
         raise ValueError("ingredients['z'] must match z")
     R_id = float(_rid_factor(cos, z)) * ingredients['R_vir'] * (1.0 + z)
     rho_tilde = compute_rho_tilde(ingredients, k)
-    r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
-    amp_lin = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
+    r_xi, xi_backend = pt.compute_xi_backend(cos, z, backend=hh_backend)
+    amp_r0 = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
                                     r_switch=bridge_r_switch)
 
     P_1h, P_1h_terms = compute_1halo(k, ingredients, rho_tilde)
     P_2h, P_2h_pairs, P_2h_info = compute_2halo(
-        k, ingredients, rho_tilde, cos, r_xi, xi_mm, R_id,
-        hh_backend=hh_backend, amp_lin=amp_lin, r_switch=bridge_r_switch)
+        k, ingredients, rho_tilde, cos, r_xi, xi_backend, R_id,
+        hh_backend=hh_backend, amp_r0=amp_r0, r_switch=bridge_r_switch)
     P_hu, P_hu_terms, P_hu_backbone = compute_hu(
         k, ingredients, rho_tilde, cos, R_id, hu_backend=hu_backend)
     P_uu, P_uu_backbone = compute_uu(k, ingredients, cos, uu_backend=uu_backend)
@@ -193,6 +193,6 @@ def pmm(k, ingredients, cos, z,
         'P_2h_pairs': P_2h_pairs, 'P_2h_info': P_2h_info,
         'P_hu_terms': P_hu_terms,
         'P_hu_backbone': P_hu_backbone, 'P_uu_backbone': P_uu_backbone,
-        'bridge_amp_lin': amp_lin,
+        'bridge_amp_lin': amp_r0,
         'elapsed_s': time.perf_counter() - t0,
     }

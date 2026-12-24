@@ -192,23 +192,23 @@ def compute_bridge_amp(cos, z, norm='spt', r0=BRIDGE_R0,
     return float(xi_fn(r_switch)) * (r_switch / r0) ** gamma
 
 
-def compute_P_eff_linnorm(k, P_backend_k, r_xi, xi_r, amp_lin,
+def compute_P_eff_linnorm(k, P_backend_k, r_xi, xi_r, amp_r0,
                           r0=BRIDGE_R0, gamma=BRIDGE_GAMMA,
                           r_switch=BRIDGE_R_SWITCH, dr=BRIDGE_DR):
-    """P_eff = P_backend + dP_bridge using pre-computed linear amp."""
+    """P_eff = P_backend + dP_bridge using the power-law amplitude at r0."""
     k = np.asarray(k, dtype=float)
     xi_fn = interp1d(r_xi, xi_r, kind='cubic',
                      bounds_error=False, fill_value=0.0)
     r_br = np.linspace(max(float(np.nanmin(r_xi)), 0.1),
                        r_switch + 3.0 * dr, 500)
     xi_backend_br = xi_fn(r_br)
-    xi_pl_br = amp_lin * (r_br / r0) ** (-gamma)
+    xi_pl_br = amp_r0 * (r_br / r0) ** (-gamma)
     h_br = 0.5 * (1.0 - np.tanh((r_br - r_switch) / dr))
     delta_xi = (xi_pl_br - xi_backend_br) * h_br
     kr_br = k[:, None] * r_br[None, :]
     j0_br = np.where(kr_br > 1e-10, np.sin(kr_br) / kr_br, 1.0)
     dP = _trapezoid(4.0 * np.pi * r_br ** 2 * delta_xi * j0_br, r_br, axis=1)
-    return np.asarray(P_backend_k, dtype=float) + dP, amp_lin
+    return np.asarray(P_backend_k, dtype=float) + dP, amp_r0
 
 
 def interp_hrd_power(k, r_xi, xi_mm, R_ex, b1b2):
