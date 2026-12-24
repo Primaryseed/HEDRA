@@ -72,6 +72,16 @@ same Python process. The full model spectrum $P_{\rm tot}$ includes the one-halo
 two-halo terms, the halo–unresolved and unresolved–unresolved terms,
 and the subhalo contribution.
 
+### Unit halo power
+
+With the same cosmology and redshift, evaluate the unit spectrum before
+halo bias, exclusion and shot noise. This call also works without building
+the mass grid.
+
+```python
+P_hat = ingredients.p_hat(cos, z, k)
+```
+
 ### Halo–matter cross spectrum
 
 Supply one mean virial mass per halo bin. The default halo selection follows

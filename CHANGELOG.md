@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `ingredients.p_hat(cos, z, k)`. All spectra share the calibrated SPT
+  prescription. Remove `hh_backend`, `bridge_amp_norm` and `bridge_r_switch`
+  from calls. Pass Pmm backend options and Phh `bhh_params` by keyword.
+- Diagnostics now use `P_hat` and `P_backend` instead of `P_eff` and `P_raw_k`.
+  Replace `bridge_amp_lin`, `bridge_amp` and Phh `amp` with `A_hh`.
+  Convert old amplitudes by multiplying by `(4.96 / 8)**1.58` for the
+  default model. The low-level `compute_I_xi` now expects this new amplitude.
+
 - Phm inherits both integration limits from config. Remove `log_M_lo` and
   `log_M_hi` from calls and pass optional Phm arguments by keyword.
 - Warn and floor negative `F_unr` at zero while retaining the measured

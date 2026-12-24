@@ -59,8 +59,21 @@ Use ``hedra.ingredients.compute_rho_tilde(ing, k)`` for Fourier profiles.
 ``hedra.halomodel.pmm(k, ing, cos, z)`` accepts ``k`` in :math:`h/\mathrm{Mpc}` and returns a
 dictionary. Its ``P_tot`` entry is the sum of ``P_1h``, ``P_2h``, ``P_hu``,
 ``P_uu``, and ``P_sub``. Optional controls include the perturbation-theory
-backends ``hh_backend``, ``hu_backend``, and ``uu_backend``, each documented
+backends ``hu_backend`` and ``uu_backend``, each documented
 in the function's Python docstring.
+
+Unit halo power
+---------------
+
+``hedra.ingredients.p_hat(cos, z, k)`` evaluates the unbiased unit spectrum
+before exclusion or shot noise. Supply a positive scalar or array in h/Mpc.
+The result has matching shape in (Mpc/h)^3. Values outside the SPT table
+are NaN. No mass grid is required.
+
+The three spectra use the same one-loop SPT prediction and match the
+power law to the SPT correlation at 8 Mpc/h (amplitude ``A_hh``).
+The slope is 1.58 and the transition width is 2 Mpc/h.
+Inspect ``P_hat`` in the Phh result or Pmm's ``P_2h_info`` dictionary.
 
 Halo--matter spectrum
 ---------------------

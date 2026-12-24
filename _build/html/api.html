@@ -50,6 +50,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#cosmology">Cosmology</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-ingredients-and-matter-power">Halo ingredients and matter power</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#unit-halo-power">Unit halo power</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-matter-spectrum">Halo–matter spectrum</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#halo-auto-spectrum">Halo auto spectrum</a></li>
 </ul>
@@ -136,8 +137,19 @@ If both windows are empty, the call raises ValueError.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.pmm(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z)</span></code> accepts <code class="docutils literal notranslate"><span class="pre">k</span></code> in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and returns a
 dictionary. Its <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> entry is the sum of <code class="docutils literal notranslate"><span class="pre">P_1h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_2h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_hu</span></code>,
 <code class="docutils literal notranslate"><span class="pre">P_uu</span></code>, and <code class="docutils literal notranslate"><span class="pre">P_sub</span></code>. Optional controls include the perturbation-theory
-backends <code class="docutils literal notranslate"><span class="pre">hh_backend</span></code>, <code class="docutils literal notranslate"><span class="pre">hu_backend</span></code>, and <code class="docutils literal notranslate"><span class="pre">uu_backend</span></code>, each documented
+backends <code class="docutils literal notranslate"><span class="pre">hu_backend</span></code> and <code class="docutils literal notranslate"><span class="pre">uu_backend</span></code>, each documented
 in the function’s Python docstring.</p>
+</section>
+<section id="unit-halo-power">
+<h2>Unit halo power<a class="headerlink" href="#unit-halo-power" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.ingredients.p_hat(cos,</span> <span class="pre">z,</span> <span class="pre">k)</span></code> evaluates the unbiased unit spectrum
+before exclusion or shot noise. Supply a positive scalar or array in h/Mpc.
+The result has matching shape in (Mpc/h)^3. Values outside the SPT table
+are NaN. No mass grid is required.</p>
+<p>The three spectra use the same one-loop SPT prediction and match the
+power law to the SPT correlation at 8 Mpc/h (amplitude <code class="docutils literal notranslate"><span class="pre">A_hh</span></code>).
+The slope is 1.58 and the transition width is 2 Mpc/h.
+Inspect <code class="docutils literal notranslate"><span class="pre">P_hat</span></code> in the Phh result or Pmm’s <code class="docutils literal notranslate"><span class="pre">P_2h_info</span></code> dictionary.</p>
 </section>
 <section id="halo-matter-spectrum">
 <h2>Halo–matter spectrum<a class="headerlink" href="#halo-matter-spectrum" title="Permalink to this heading"></a></h2>
