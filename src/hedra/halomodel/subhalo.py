@@ -17,6 +17,8 @@ P_sub = A_sub * compute_subhalo_1h, and
 P_tot = P_1h + P_2h + P_hu + P_uu + P_sub (the full model P(k)).
 """
 
+import warnings
+
 import numpy as np
 from scipy.optimize import brentq
 
@@ -43,7 +45,11 @@ def a_sub(cos, z):
     p = cfg.A_SUB_PL
     amp = p['e0'] + p['e1'] * wz
     beta = p['f0'] + p['f1'] * wz
-    return float(amp * sigma8_cb(cos, z) ** beta)
+    value = float(amp * sigma8_cb(cos, z) ** beta)
+    if not np.isfinite(value) or value < 0:
+        warnings.warn(f"Invalid A_sub={value} at z={z}. Using the unmodified fit.",
+                      RuntimeWarning, stacklevel=2)
+    return value
 
 
 def compute_subhalo_1h(cos, ingredients, k):
@@ -67,7 +73,13 @@ def compute_subhalo_1h(cos, ingredients, k):
         except ValueError:
             pass
 
-    ok = np.isfinite(M_host) & (M_host > M_sub_min) & (ingredients['nhalo'] >= 0)
+    invalid = (~np.isfinite(M_host) | (M_host <= 0)
+               | ~np.isfinite(ingredients['nhalo']) | (ingredients['nhalo'] < 0))
+    if invalid.any():
+        warnings.warn(f"Skipping {invalid.sum()} of {len(M_host)} host bins at z={z} "
+                      "due to invalid M200c conversion or abundance. P_sub may be incomplete.",
+                      RuntimeWarning, stacklevel=2)
+    ok = ~invalid & (M_host > M_sub_min)
     if not np.any(ok):
         return np.zeros(len(k))
 
@@ -99,6 +111,12 @@ def compute_subhalo_1h(cos, ingredients, k):
         R_delta = hp.M_to_R(cos, z, '200c', float(m_i))
         rho_tilde_sub[i] = halo._fourier_truncated_grid(k_prof, R_delta)
 
-    return np.nansum(
-        n_sub[:, None] * rho_tilde_sub ** 2 / float(cos.rho_cb(z)) ** 2 * (1 + z) ** 3,
-        axis=0)
+    terms = n_sub[:, None] * rho_tilde_sub ** 2 / float(cos.rho_cb(z)) ** 2 * (1 + z) ** 3
+    invalid = ~np.isfinite(terms)
+    if invalid.any():
+        count = invalid.any(axis=1).sum()
+        warnings.warn(f"Nonfinite subhalo profile or contribution in {count} of "
+                      f"{len(m_sub)} mass bins at z={z}. Skipping affected samples. "
+                      "P_sub may be incomplete.", RuntimeWarning, stacklevel=2)
+        terms[invalid] = np.nan
+    return np.nansum(terms, axis=0)
