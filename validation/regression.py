@@ -51,6 +51,15 @@ def predictions():
     masses = data["Mvir_mean"][snaps.index(z)]
     collect("hm", phm(data["k_hm"], ing, cos, z, masses))
     collect("hh", phh(data["k_hm"], ing, cos, z, masses))
+    # Extra grids may extend the CAMB table. Isolate them from baseline predictions.
+    cos, ing = setup(z)
+    high = phm(np.geomspace(1., 10., 50), ing, cos, z, masses)
+    default = phm(None, ing, cos, z, masses)
+    np.testing.assert_allclose(high["F_unr_eff"], default["F_unr_eff"], rtol=1e-12)
+    assert high["Phm"].shape == (len(masses), 50)
+    assert high["f_unr"] == ing["f_unr"]
+    np.testing.assert_allclose(high["b_unr"] * high["f_unr"], high["F_unr_eff"])
+    assert np.all(high["F_unr_eff"] >= 0)
     for key in ("hm/Phm", "hh/Phh", *(f"{z}/mm/P_tot" for z in snaps)):
         assert np.isfinite(out[key]).all(), key
     return out

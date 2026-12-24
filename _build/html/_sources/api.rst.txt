@@ -47,7 +47,12 @@ Phm inherits these limits. Pass optional Phm controls by keyword.
 Only the full grid retains ``dlnnu_ein``. Matter power uses a fitted depletion
 radius internally. For both halo spectra set ``rid_factor`` to the catalog
 cleaning factor (default 2). The halo--matter result includes the effective
-coupling ``F_unr_eff`` for each observed bin.
+coupling ``F_unr_eff`` for each observed bin. The scalar ``f_unr`` retains
+the global mass fraction. The per-bin effective bias ``b_unr`` equals
+``F_unr_eff / f_unr`` for positive mass fractions and NaN otherwise.
+Closure uses output samples strictly between 0.01 and 0.1 h/Mpc by default.
+If none qualify, the estimator uses the same window on ``config.K_HM``.
+If both windows are empty, the call raises ValueError.
 
 Use ``hedra.ingredients.compute_rho_tilde(ing, k)`` for Fourier profiles.
 

@@ -81,9 +81,19 @@ def _obs_halo(cos, z, M_obs):
             'R_vir': R_vir, 'h_obs': h_obs}
 
 
+def _compute_F_unr_eff(b_obs, P_1h, P_2h, P_lin, f_unr):
+    """Return the nonnegative closure amplitude and effective bias for one mass."""
+    if not np.all(np.isfinite(P_lin) & (P_lin > 0)):
+        raise ValueError("Closure requires finite positive linear power")
+    ratio = (P_1h + P_2h) / P_lin
+    if not ratio.size or not np.all(np.isfinite(ratio)):
+        raise ValueError("Invalid halo power in the closure window")
+    coupling = max(0.0, b_obs - float(np.mean(ratio))) / b_obs
+    return coupling, coupling / f_unr if f_unr > 0 else np.nan
+
+
 def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
-                r_lin, xi_lin, M_obs, rid_factor=2.0,
-                f_unr_k_win=(1e-2, 1e-1)):
+                 r_lin, xi_lin, M_obs, rid_factor, f_unr, n_k, closure):
     """P_hm components for one observed halo bin. Returns dict or None."""
     k = np.asarray(k, dtype=float)
     rho_cb = float(cos.rho_cb(z))
@@ -100,7 +110,11 @@ def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
     P_1h = u_obs / rho_cb * (1.0 + z) ** 3
 
     R_ex = R_id_obs + ingredients['R_id']
-    Ixi = hs.compute_I_xi(k, R_ex, amp)
+    Ixi = hs.compute_I_xi(k[:n_k], R_ex, amp)
+    if len(k) > n_k:
+        # Match the default lookup resolution, which depends on max(kR).
+        fixed = hs.compute_I_xi(cfg.K_HM, R_ex, amp)
+        Ixi = np.vstack((Ixi, fixed[closure]))
     b1b2 = b_obs * ingredients['bias']
     P_hh_cross = b1b2[np.newaxis, :] * (P_eff[:, np.newaxis] - Ixi)
     P_2h = np.sum(ingredients['nhalo'][:, np.newaxis] * rho_tilde_model
@@ -112,16 +126,17 @@ def _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
     k_hu = np.real(k_hu)
     P_hu_raw = np.real(P_hu_raw)
     ok_hu = np.isfinite(k_hu) & np.isfinite(P_hu_raw) & (k_hu > 0)
-    P_hu_excl = np.interp(k, k_hu[ok_hu], P_hu_raw[ok_hu])
+    P_hu_excl = np.interp(k[:n_k], k_hu[ok_hu], P_hu_raw[ok_hu])
 
-    k_win = (k > f_unr_k_win[0]) & (k < f_unr_k_win[1])
-    alpha_val = float(np.nanmean(((P_2h + P_1h) / P_lin_k)[k_win]))
-    F_unr_eff = max(0.0, b_obs - alpha_val) / b_obs
+    idx = closure if len(k) == n_k else slice(n_k, None)
+    F_unr_eff, b_unr = _compute_F_unr_eff(
+        b_obs, P_1h[idx], P_2h[idx], P_lin_k, f_unr)
+    P_1h, P_2h = P_1h[:n_k], P_2h[:n_k]
     P_hu = F_unr_eff * b_obs * P_hu_excl
 
     return {'P_1h': P_1h, 'P_2h': P_2h, 'P_hu': P_hu,
             'Phm': P_1h + P_2h + P_hu,
-            'b_obs': b_obs, 'F_unr_eff': F_unr_eff}
+            'b_obs': b_obs, 'b_unr': b_unr, 'F_unr_eff': F_unr_eff}
 
 
 def phm(k, ingredients, cos, z, M_obs, *,
@@ -146,12 +161,14 @@ def phm(k, ingredients, cos, z, M_obs, *,
     bridge_r_switch : float
         Bridge switch radius [Mpc/h] (default 8.0).
     f_unr_k_win : tuple
-        k window for the auto F_unr_eff estimate (default (1e-2, 1e-1)).
+        Open output window for the closure estimate (default 0.01 to 0.1).
+        Fall back to config.K_HM if the output misses the window.
 
     Returns
     -------
     dict with k, P_1h, P_2h, P_hu, Phm (each (n_obs, n_k)), b_obs,
-    F_unr_eff (each (n_obs)).
+    F_unr_eff and effective b_unr per mass, and scalar f_unr.
+    b_unr is undefined (NaN) for nonpositive f_unr.
     """
     if k is None:
         k = cfg.K_HM
@@ -162,6 +179,17 @@ def phm(k, ingredients, cos, z, M_obs, *,
 
     if 'z' not in ingredients or not np.isclose(float(ingredients['z']), float(z)):
         raise ValueError("ingredients['z'] must match z")
+    f_unr = float(ingredients['f_unr'])
+    output_k = k
+    lo, hi = f_unr_k_win
+    closure = (k > lo) & (k < hi)
+    if not np.any(closure):
+        # Keep existing predictions when the caller samples the window.
+        closure = (cfg.K_HM > lo) & (cfg.K_HM < hi)
+        if not np.any(closure):
+            raise ValueError("Closure window contains no output or config.K_HM samples")
+        k = np.concatenate((k, cfg.K_HM[closure]))
+
     # Select the model-halo range required for this spectrum.
     ingredients = _select_ingredients(ingredients, z, rid_factor=rid_factor)
 
@@ -169,32 +197,37 @@ def phm(k, ingredients, cos, z, M_obs, *,
     r_xi, xi_mm = pt.compute_xi_backend(cos, z, backend=hh_backend)
     amp_lin = hs.compute_bridge_amp(cos, z, norm=bridge_amp_norm,
                                     r_switch=bridge_r_switch)
-    P_raw_k = pt.interp_backend_power(cos, z, k, hh_backend)
+    P_raw_k = pt.interp_backend_power(cos, z, output_k, hh_backend)
+    if len(k) > n_k:
+        reference = pt.interp_backend_power(cos, z, cfg.K_HM, hh_backend)
+        P_raw_k = np.concatenate((P_raw_k, reference[closure]))
     P_eff, amp = hs.compute_P_eff_linnorm(k, P_raw_k, r_xi, xi_mm, amp_lin,
                                           r_switch=bridge_r_switch)
-    P_lin_k = pt.interp_linear_power(cos, z, k, kmax_factor=5.0)
+    linear_grid = cfg.K_HM if len(k) > n_k else output_k
+    P_lin_k = pt.interp_linear_power(cos, z, linear_grid, kmax_factor=5.0)[closure]
     rho_tilde_model = compute_rho_tilde(ingredients, k)
     r_lin, xi_lin = pt.compute_xi_backend(cos, z, 'linear')
 
     out = {key: np.full((n_obs, n_k), np.nan)
            for key in ('P_1h', 'P_2h', 'P_hu', 'Phm')}
     b_obs = np.full(n_obs, np.nan)
+    b_unr = np.full(n_obs, np.nan)
     F_unr_eff = np.full(n_obs, np.nan)
     for ib in range(n_obs):
         M_i = float(M_obs[ib])
         if not (np.isfinite(M_i) and M_i > 0):
             continue
         r = _phm_one_bin(cos, z, k, ingredients, rho_tilde_model, P_eff, amp, P_lin_k,
-                        r_lin, xi_lin, M_i, rid_factor=rid_factor,
-                        f_unr_k_win=f_unr_k_win)
+                        r_lin, xi_lin, M_i, rid_factor, f_unr, n_k, closure)
         if r is None:
             continue
         for key in out:
             out[key][ib] = r[key]
+        b_unr[ib] = r['b_unr']
         b_obs[ib] = r['b_obs']
         F_unr_eff[ib] = r['F_unr_eff']
 
-    res = {'z': float(z), 'k': k, 'M_obs': M_obs,
-           'b_obs': b_obs, 'F_unr_eff': F_unr_eff}
+    res = {'z': float(z), 'k': output_k, 'M_obs': M_obs, 'f_unr': f_unr,
+           'b_obs': b_obs, 'b_unr': b_unr, 'F_unr_eff': F_unr_eff}
     res.update(out)
     return res

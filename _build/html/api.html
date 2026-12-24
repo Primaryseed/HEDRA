@@ -126,7 +126,12 @@ Phm inherits these limits. Pass optional Phm controls by keyword.</p>
 <p>Only the full grid retains <code class="docutils literal notranslate"><span class="pre">dlnnu_ein</span></code>. Matter power uses a fitted depletion
 radius internally. For both halo spectra set <code class="docutils literal notranslate"><span class="pre">rid_factor</span></code> to the catalog
 cleaning factor (default 2). The halo–matter result includes the effective
-coupling <code class="docutils literal notranslate"><span class="pre">F_unr_eff</span></code> for each observed bin.</p>
+coupling <code class="docutils literal notranslate"><span class="pre">F_unr_eff</span></code> for each observed bin. The scalar <code class="docutils literal notranslate"><span class="pre">f_unr</span></code> retains
+the global mass fraction. The per-bin effective bias <code class="docutils literal notranslate"><span class="pre">b_unr</span></code> equals
+<code class="docutils literal notranslate"><span class="pre">F_unr_eff</span> <span class="pre">/</span> <span class="pre">f_unr</span></code> for positive mass fractions and NaN otherwise.
+Closure uses output samples strictly between 0.01 and 0.1 h/Mpc by default.
+If none qualify, the estimator uses the same window on <code class="docutils literal notranslate"><span class="pre">config.K_HM</span></code>.
+If both windows are empty, the call raises ValueError.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">hedra.ingredients.compute_rho_tilde(ing,</span> <span class="pre">k)</span></code> for Fourier profiles.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hedra.halomodel.pmm(k,</span> <span class="pre">ing,</span> <span class="pre">cos,</span> <span class="pre">z)</span></code> accepts <code class="docutils literal notranslate"><span class="pre">k</span></code> in <span class="math notranslate nohighlight">\(h/\mathrm{Mpc}\)</span> and returns a
 dictionary. Its <code class="docutils literal notranslate"><span class="pre">P_tot</span></code> entry is the sum of <code class="docutils literal notranslate"><span class="pre">P_1h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_2h</span></code>, <code class="docutils literal notranslate"><span class="pre">P_hu</span></code>,
