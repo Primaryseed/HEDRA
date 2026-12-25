@@ -7,13 +7,13 @@ Requirements
 HEDRA requires Python 3.11 or later. Installing the package also installs
 NumPy, SciPy, CAMB, hankl, and FAST-PT.
 
-Install the development branch
-----------------------------------
+Install from source
+-------------------
+
+Run the following from the root of this checkout.
 
 .. code-block:: console
 
-   git clone --branch refactor/a7-subhalo-profile https://github.com/Primaryseed/HEDRA.git
-   cd HEDRA
    python -m pip install .
 
 For an editable development installation, use:

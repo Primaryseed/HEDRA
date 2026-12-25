@@ -16,6 +16,7 @@ matter and substructure contributions developed in HEDRA II.
 
    installation
    quickstart
+   catalog
    api
    model
    validation

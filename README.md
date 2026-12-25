@@ -31,9 +31,9 @@ The shaded regions mark where HEDRA/KUN is within ±5% of unity.*
 
 HEDRA requires **Python 3.11 or later**.
 
+From the root of this source checkout, run
+
 ```bash
-git clone --branch refactor/a7-subhalo-profile https://github.com/Primaryseed/HEDRA.git
-cd HEDRA
 python -m pip install .
 ```
 
@@ -83,6 +83,34 @@ Phh_2h = hh["b_sq"][:, None] * (P_hat - P_exc_hat)
 
 See the [API reference](docs/api.rst) for returned fields and the
 [model guide](docs/model.rst) for mass definitions and catalogue selection.
+
+### Build a depletion catalogue
+
+Apply exclusion before selecting a mass bin. A more massive halo outside
+the bin can remove a halo inside it, even across a periodic boundary.
+Use virial masses in Msun/h and comoving positions, virial radii and box
+size in Mpc/h. The builder applies no mass cut.
+
+This example continues from the quick start.
+
+```python
+from hedra import depletion_cat
+
+position = np.array([[0.1, 5, 5], [99.9, 5, 5], [40, 5, 5]])
+mass = np.array([1e13, 2e14, 2e13])
+radius = np.array([0.45, 1.2, 0.56])
+cat = depletion_cat.build(position, mass, radius, boxsize=100.0)
+
+selected = cat["host_mask"] & (mass >= 1e13) & (mass < 1e14)
+M_obs = np.array([mass[selected].mean()])
+factor = cat["rid_factor"]
+Phm = halomodel.phm(k, ing, cos, z, M_obs, rid_factor=factor)["Phm"]
+Phh_2h = halomodel.phh(k, ing, cos, z, M_obs, rid_factor=factor)["Phh"]
+```
+
+Only the third halo remains in this bin. Pass the same `rid_factor`
+(default 2) to both halo spectra. See the [catalogue guide](docs/catalog.rst)
+for units, host assignments and memory usage.
 
 ## Examples and validation
 

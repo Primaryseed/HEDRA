@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `depletion_cat.build` for periodic halo catalogues and document how
+  to use the retained sample with Phm and Phh.
+
 - Host inputs use virial masses throughout the high-level API. Remove
   `config.MDEF` and add `ingredients.M_ein(cos, z, M)` for total Einasto mass.
 

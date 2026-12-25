@@ -13,6 +13,19 @@ densities ``Omegab`` and ``Omegac`` are density parameters, ``H0`` is in
 km/s/Mpc, and ``mnu`` is the summed neutrino mass in eV. ``z_list`` can be
 used to pre-compute power spectra at requested redshifts.
 
+Depletion catalogue
+-------------------
+
+``hedra.depletion_cat.build(position, mass, radius, boxsize, *, rid_factor=2.0, chunk_size=None)``
+accepts positions of shape (N, 3), virial masses and radii of shape (N,),
+and a cubic box side. See :doc:`catalog` for units and selection rules.
+All indices refer to the input arrays. The returned dictionary contains
+
+* ``host_catalog`` and ``removal_catalog``, the retained and removed row indices.
+* ``host_of``, the final host index per row. Retained rows point to themselves.
+* ``host_mask``, a Boolean mask selecting retained rows.
+* ``rid_factor``, the radius multiplier for both halo spectra.
+
 Shared halo ingredients
 ---------------------------------
 

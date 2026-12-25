@@ -21,7 +21,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Model structure" href="model.html" />
-    <link rel="prev" title="Quick start" href="quickstart.html" /> 
+    <link rel="prev" title="Depletion catalogues" href="catalog.html" />
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -47,8 +47,10 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="catalog.html">Depletion catalogues</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">API reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#cosmology">Cosmology</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#depletion-catalogue">Depletion catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#shared-halo-ingredients">Shared halo ingredients</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-halo-power">Unit halo power</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#unit-halo-exclusion">Unit halo exclusion</a></li>
@@ -97,6 +99,19 @@ instance. Supply exactly one of <code class="docutils literal notranslate"><span
 densities <code class="docutils literal notranslate"><span class="pre">Omegab</span></code> and <code class="docutils literal notranslate"><span class="pre">Omegac</span></code> are density parameters, <code class="docutils literal notranslate"><span class="pre">H0</span></code> is in
 km/s/Mpc, and <code class="docutils literal notranslate"><span class="pre">mnu</span></code> is the summed neutrino mass in eV. <code class="docutils literal notranslate"><span class="pre">z_list</span></code> can be
 used to pre-compute power spectra at requested redshifts.</p>
+</section>
+<section id="depletion-catalogue">
+<h2>Depletion catalogue<a class="headerlink" href="#depletion-catalogue" title="Permalink to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hedra.depletion_cat.build(position,</span> <span class="pre">mass,</span> <span class="pre">radius,</span> <span class="pre">boxsize,</span> <span class="pre">*,</span> <span class="pre">rid_factor=2.0,</span> <span class="pre">chunk_size=None)</span></code>
+accepts positions of shape (N, 3), virial masses and radii of shape (N,),
+and a cubic box side. See <a class="reference internal" href="catalog.html"><span class="doc">Depletion catalogues</span></a> for units and selection rules.
+All indices refer to the input arrays. The returned dictionary contains</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">host_catalog</span></code> and <code class="docutils literal notranslate"><span class="pre">removal_catalog</span></code>, the retained and removed row indices.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">host_of</span></code>, the final host index per row. Retained rows point to themselves.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">host_mask</span></code>, a Boolean mask selecting retained rows.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rid_factor</span></code>, the radius multiplier for both halo spectra.</p></li>
+</ul>
 </section>
 <section id="shared-halo-ingredients">
 <h2>Shared halo ingredients<a class="headerlink" href="#shared-halo-ingredients" title="Permalink to this heading"></a></h2>
@@ -207,7 +222,7 @@ three bins in the order used in <a class="reference internal" href="quickstart.h
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="quickstart.html" class="btn btn-neutral float-left" title="Quick start" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="catalog.html" class="btn btn-neutral float-left" title="Depletion catalogues" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="model.html" class="btn btn-neutral float-right" title="Model structure" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
