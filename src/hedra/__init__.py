@@ -14,6 +14,7 @@ halo_profile     Density profiles, c_model/alpha_model, Einasto FT lookup
 halo_statistics  HMF/bias functionals, HRD, k-space exclusion, bridge helpers
 perturbation     PT backends (linear xi, one-loop SPT, k-space interpolation)
 ingredients      Shared halo model ingredients
+depletion_cat    Periodic depletion-radius catalogue selection
 halomodel        Matter, halo-matter and halo auto spectra
 config           Model constants and default grids
 """
@@ -27,6 +28,7 @@ from . import halo_statistics
 from . import perturbation
 from . import config
 from . import ingredients
+from . import depletion_cat
 from . import halomodel
 
 __version__ = "0.1.0"
@@ -41,6 +43,7 @@ __all__ = [
     "perturbation",
     "config",
     "ingredients",
+    "depletion_cat",
     "halomodel",
     "__version__",
 ]
