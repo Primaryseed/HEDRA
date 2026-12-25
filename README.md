@@ -59,27 +59,12 @@ cos = cosmology.set_cosmos(
 M_obs = np.array([1e13, 1e14, 5e14])  # Msun/h
 ing = ingredients.compute(cos, z)
 
-Pmm = halomodel.pmm(k, ing, cos, z)["P_tot"]
-Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
-hh = halomodel.phh(k, ing, cos, z, M_obs)
-Phh_2h = hh["Phh"]
+Pmm = halomodel.pmm(k, ing, cos, z)
+Phm = halomodel.phm(k, ing, cos, z, M_obs)
+Phh = halomodel.phh(k, ing, cos, z, M_obs)
 ```
 
-`Pmm` contains 80 samples of the cold matter (CDM + baryons) power spectrum.
-`Phm` and `Phh_2h` each have shape `(3, 80)`, with one row per mass.
-`Phh_2h` gives the two-halo contribution. All spectra use comoving
-$k$ in $h/\mathrm{Mpc}$ and power in $(\mathrm{Mpc}/h)^3$.
-
-### Reconstruct the halo auto spectrum
-
-Use the exclusion radii and bias from the same halo sample to recover
-`Phh_2h` from the unit halo power and its exclusion correction.
-
-```python
-P_hat = ingredients.p_hat(cos, z, k)
-P_exc_hat = ingredients.p_exc_hat(cos, z, k, hh["R_ex"])
-Phh_2h = hh["b_sq"][:, None] * (P_hat - P_exc_hat)
-```
+The spectra are stored in `Pmm["P_tot"]`, `Phm["Phm"]` and `Phh["Phh"]` (two-halo term).
 
 See the [API reference](docs/api.rst) for returned fields and the
 [model guide](docs/model.rst) for mass definitions and catalogue selection.
@@ -91,24 +76,19 @@ the bin can remove a halo inside it, even across a periodic boundary.
 Use virial masses in Msun/h and comoving positions, virial radii and box
 size in Mpc/h. The builder applies no mass cut.
 
-This example continues from the quick start.
-
 ```python
 from hedra import depletion_cat
 
-position = np.array([[0.1, 5, 5], [99.9, 5, 5], [40, 5, 5]])
-mass = np.array([1e13, 2e14, 2e13])
-radius = np.array([0.45, 1.2, 0.56])
-cat = depletion_cat.build(position, mass, radius, boxsize=100.0)
+cat = depletion_cat.build(position, mass, radius, boxsize)
+hosts = mass[cat["host_mask"]]
+M_obs = mean_mass_per_bin(hosts, mass_bins)  # pseudocode
 
-selected = cat["host_mask"] & (mass >= 1e13) & (mass < 1e14)
-M_obs = np.array([mass[selected].mean()])
 factor = cat["rid_factor"]
-Phm = halomodel.phm(k, ing, cos, z, M_obs, rid_factor=factor)["Phm"]
-Phh_2h = halomodel.phh(k, ing, cos, z, M_obs, rid_factor=factor)["Phh"]
+Phm = halomodel.phm(k, ing, cos, z, M_obs, rid_factor=factor)
+Phh = halomodel.phh(k, ing, cos, z, M_obs, rid_factor=factor)
 ```
 
-Only the third halo remains in this bin. Pass the same `rid_factor`
+Pass the same `rid_factor`
 (default 2) to both halo spectra. See the [catalogue guide](docs/catalog.rst)
 for units, host assignments and memory usage.
 
