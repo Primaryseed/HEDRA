@@ -40,11 +40,31 @@ def _einasto_total_mass(cos, z, M, c_arr, a_arr):
         try:
             out[j] = float(prof.EinastoProfile.from_mass(
                 M=float(M[j]), c=float(c_arr[j]),
-                z=float(z), mdef=cfg.MDEF, cos=cos,
+                z=float(z), mdef='vir', cos=cos,
                 alpha=float(a_arr[j])).total_mass())
         except Exception:
             pass
     return out
+
+
+def M_ein(cos, z, M):
+    """Convert virial masses to untruncated Einasto total masses (both Msun/h).
+
+    Accept a scalar or array. Undefined profile fits give NaN.
+    """
+    masses = np.asarray(M, dtype=float)
+    if not np.all(np.isfinite(masses) & (masses > 0)):
+        raise ValueError("Virial masses must be finite and positive")
+    if not masses.size:
+        return masses.copy()
+    # CAMB sigmaR depends on the sampled radius range. Include both
+    # model-grid endpoints even for a single mass to match compute_arrays.
+    grid = np.concatenate((masses.ravel(), cfg.M_MID[[0, -1]]))
+    c = prof.c_model(cos, z, grid)
+    nu = hp.nu_m(cos, z, grid, use_fitting_formula=False)
+    alpha = prof.alpha_model(cos, z, nu, grid)
+    result = _einasto_total_mass(cos, z, grid[:-2], c[:-2], alpha[:-2])
+    return result.reshape(masses.shape) if masses.ndim else result.item()
 
 
 def compute_arrays(cos, z):
@@ -74,7 +94,7 @@ def compute_arrays(cos, z):
              * rho_cb * dlnnu_ein / M_ein_mid)
     bias = hs.bias(nu_ein_mid, cfg.DC, **cfg.BIAS_PBS)
 
-    R_vir = hp.M_to_R(cos, z, cfg.MDEF, M_mid)
+    R_vir = hp.M_to_R(cos, z, 'vir', M_mid)
 
     r_s = R_vir / c_mid
     rho_s = np.full(n_bins, np.nan)

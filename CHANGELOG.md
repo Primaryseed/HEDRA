@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Host inputs use virial masses throughout the high-level API. Remove
+  `config.MDEF` and add `ingredients.M_ein(cos, z, M)` for total Einasto mass.
+
 - Add `ingredients.p_hat(cos, z, k)`. All spectra share the calibrated SPT
   prescription. Remove `hh_backend`, `bridge_amp_norm` and `bridge_r_switch`
   from calls. Pass Pmm backend options and Phh `bhh_params` by keyword.

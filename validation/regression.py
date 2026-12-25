@@ -40,6 +40,11 @@ def predictions():
         for prefix, expected in (("f", weights.sum()), ("F", weights @ ing["bias"])):
             np.testing.assert_allclose(ing[prefix + "_halo"], expected, rtol=1e-12)
             np.testing.assert_allclose(ing[prefix + "_unr"], (max(0, 1 - expected) if prefix == "F" else 1 - expected), atol=1e-14)
+        np.testing.assert_allclose(ingredients.M_ein(cos, z, ing["M"]),
+                                   ing["M_ein"], rtol=1e-12)
+        single = ingredients.M_ein(cos, z, ing["M"][0])
+        assert isinstance(single, float)
+        np.testing.assert_allclose(single, ing["M_ein"][0], rtol=1e-12)
         return cos, ing
 
     snaps = [float(config.Z_LIST[i]) for i in config.ISNAP_ARR]

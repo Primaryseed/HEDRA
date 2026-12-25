@@ -100,6 +100,17 @@ used to pre-compute power spectra at requested redshifts.</p>
 </section>
 <section id="shared-halo-ingredients">
 <h2>Shared halo ingredients<a class="headerlink" href="#shared-halo-ingredients" title="Permalink to this heading"></a></h2>
+<p>High-level host masses are virial masses in solar masses divided by h.
+The virial overdensity uses the cold matter component (<code class="docutils literal notranslate"><span class="pre">cb</span></code>).
+Low-level radius and mass functions in <code class="docutils literal notranslate"><span class="pre">halo_physics</span></code> accept other
+overdensity definitions through <code class="docutils literal notranslate"><span class="pre">mdef</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ingredients.M_ein(cos,</span> <span class="pre">z,</span> <span class="pre">M)</span></code> integrates the fitted Einasto profile
+to infinity. Supply positive finite virial masses. The result has the
+same units and shape, with NaN for undefined profile fits. The mass
+function remains calibrated in terms of the peak height at this total mass.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">total_mass</span> <span class="o">=</span> <span class="n">ingredients</span><span class="o">.</span><span class="n">M_ein</span><span class="p">(</span><span class="n">cos</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">M_obs</span><span class="p">)</span>
+</pre></div>
+</div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">ing</span> <span class="pre">=</span> <span class="pre">hedra.ingredients.compute(cos,</span> <span class="pre">z)</span></code> once per cosmology and
 redshift. Pass this dictionary to all three spectra. Observed masses
 are supplied separately to the two halo spectra.</p>

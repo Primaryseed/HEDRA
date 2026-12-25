@@ -16,6 +16,20 @@ used to pre-compute power spectra at requested redshifts.
 Shared halo ingredients
 ---------------------------------
 
+High-level host masses are virial masses in solar masses divided by h.
+The virial overdensity uses the cold matter component (``cb``).
+Low-level radius and mass functions in ``halo_physics`` accept other
+overdensity definitions through ``mdef``.
+
+``ingredients.M_ein(cos, z, M)`` integrates the fitted Einasto profile
+to infinity. Supply positive finite virial masses. The result has the
+same units and shape, with NaN for undefined profile fits. The mass
+function remains calibrated in terms of the peak height at this total mass.
+
+.. code-block:: python
+
+   total_mass = ingredients.M_ein(cos, z, M_obs)
+
 Use ``ing = hedra.ingredients.compute(cos, z)`` once per cosmology and
 redshift. Pass this dictionary to all three spectra. Observed masses
 are supplied separately to the two halo spectra.

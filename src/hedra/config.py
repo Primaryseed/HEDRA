@@ -15,7 +15,6 @@ Z_LIST = np.array([3.00, 2.50, 2.00, 1.75, 1.50, 1.25,
 ISNAP_ARR = [11, 8, 6, 2, 0]
 
 # ── Halo ingredients grid ──
-MDEF = 'vir'
 M_BINS = np.logspace(10.0, 16.0, 61)   # 60 bins, 0.1 dex
 M_MID = BinToMid(M_BINS, log=True)
 N_BINS = len(M_MID)
