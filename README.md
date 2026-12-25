@@ -1,6 +1,8 @@
 # HEDRA
 
-**H**alo mod**E**l based on the **D**epletion **RA**dius · [v0.1.0](CHANGELOG.md)
+**H**alo mod**E**l based on the **D**epletion **RA**dius · [Development branch](https://github.com/Primaryseed/HEDRA/tree/feature/depletion-catalog)
+
+> The examples below use the development branch. The default branch still provides the earlier API.
 
 HEDRA is a physical halo model for predicting the nonlinear clustering of
 matter and dark matter haloes across redshifts and cosmologies.
@@ -31,8 +33,10 @@ The shaded regions mark where HEDRA/KUN is within ±5% of unity.*
 
 HEDRA requires **Python 3.11 or later**.
 
+Install the version used in this guide.
+
 ```bash
-git clone https://github.com/Primaryseed/HEDRA.git
+git clone --branch feature/depletion-catalog https://github.com/Primaryseed/HEDRA.git
 cd HEDRA
 python -m pip install .
 ```
@@ -42,19 +46,12 @@ For development, use `python -m pip install -e .` instead of the last command.
 
 ## Quick start
 
-Run the examples in order. All three spectra use comoving wavenumbers in
-$h/\mathrm{Mpc}$ and return power in $(\mathrm{Mpc}/h)^3$.
-The matter field in HEDRA comprises cold dark matter and baryons (cb).
-To estimate the total matter power spectrum, combine HEDRA’s nonlinear
-cb spectrum with the linear massive neutrino spectrum from CAMB. Assuming
-the two fields are fully correlated, weight the square roots of the spectra
-by their respective matter fractions and square the sum.
-
-### Matter power spectrum
+Compute the halo ingredients once for a given cosmology and redshift.
+For the halo spectra, supply one mean virial mass per bin in $M_\odot/h$.
 
 ```python
 import numpy as np
-from hedra import config, cosmology, halomodel_Pmm, halomodel_Phm, halomodel_Phh
+from hedra import config, cosmology, ingredients, halomodel
 
 z = 0.5
 k = config.K_HM  # h/Mpc
@@ -63,52 +60,66 @@ cos = cosmology.set_cosmos(
     As=2.105e-9, ns=0.9665, w=-1.0, wa=0.0, mnu=0.06, z_list=[z],
 )
 
-arrays = halomodel_Pmm.compute_state_arrays(cos, z)
-state = halomodel_Pmm.state_slice(arrays, z)
-Pmm = halomodel_Pmm.halo_model_pk(k, state, cos, z)["P_tot"]
+M_obs = np.array([1e13, 1e14, 5e14])  # Msun/h
+ing = ingredients.compute(cos, z)
+
+Pmm = halomodel.pmm(k, ing, cos, z)["P_tot"]
+Phm = halomodel.phm(k, ing, cos, z, M_obs)["Phm"]
+hh = halomodel.phh(k, ing, cos, z, M_obs)
+Phh_2h = hh["Phh"]
 ```
 
-The first call builds an Einasto Fourier transform table for reuse in the
-same Python process. The full model spectrum $P_{\rm tot}$ includes the one-halo and
-two-halo terms, the halo–unresolved and unresolved–unresolved terms,
-and the subhalo contribution.
+`Pmm` contains 80 samples of the cold matter (CDM + baryons) power spectrum.
+`Phm` and `Phh_2h` each have shape `(3, 80)`, with one row per mass.
+`Phh_2h` gives the two-halo contribution. All spectra use comoving
+$k$ in $h/\mathrm{Mpc}$ and power in $(\mathrm{Mpc}/h)^3$.
 
-### Halo–matter cross spectrum
+### Reconstruct the halo auto spectrum
 
-Supply one mean virial mass per halo bin. The default halo selection follows
-the simulation catalogue cleaned using $R_{\rm id}=2R_{\rm vir}$.
+Use the exclusion radii and bias from the same halo sample to recover
+`Phh_2h` from the unit halo power and its exclusion correction.
 
 ```python
-# Use the three log10(Mvir / [Msun/h]) bins shown above.
-bins = [(12.5, 13), (13.5, 14), (14.5, 15)]
-logM = np.log10(config.M_MID)
-in_bin = [(lo <= logM) & (logM < hi) for lo, hi in bins]
-nhalo = arrays["nhalo"]  # physical number density per fine mass bin
-M_obs = [np.average(config.M_MID[b], weights=nhalo[b]) for b in in_bin]
-Phm = halomodel_Phm.halo_model_phm(cos, z, M_obs, k=k)["Phm"]
+P_hat = ingredients.p_hat(cos, z, k)
+P_exc_hat = ingredients.p_exc_hat(cos, z, k, hh["R_ex"])
+Phh_2h = hh["b_sq"][:, None] * (P_hat - P_exc_hat)
 ```
 
-### Halo auto spectrum
+See the [API reference](https://github.com/Primaryseed/HEDRA/blob/feature/depletion-catalog/docs/api.rst) for returned fields and the
+[model guide](https://github.com/Primaryseed/HEDRA/blob/feature/depletion-catalog/docs/model.rst) for mass definitions and catalogue selection.
+
+### Build a depletion catalogue
+
+Apply exclusion before selecting a mass bin. A more massive halo outside
+the bin can remove a halo inside it, even across a periodic boundary.
+Use virial masses in Msun/h and comoving positions, virial radii and box
+size in Mpc/h. The builder applies no mass cut.
+
+This example continues from the quick start.
 
 ```python
-Phh_2h = halomodel_Phh.halo_model_phh(cos, z, M_obs, k=k)["Phh"]
+from hedra import depletion_cat
 
-# Only the halo auto spectrum has a one-halo term from halo self-pairs.
-# This shot noise is constant in k. Use the comoving density of each bin.
-nbar = np.array([nhalo[b].sum() for b in in_bin]) / (1 + z)**3
-Phh_1h = 1.0 / nbar[:, None]
-Phh = Phh_1h + Phh_2h
-print(Pmm.shape, Phm.shape, Phh.shape)
+position = np.array([[0.1, 5, 5], [99.9, 5, 5], [40, 5, 5]])
+mass = np.array([1e13, 2e14, 2e13])
+radius = np.array([0.45, 1.2, 0.56])
+cat = depletion_cat.build(position, mass, radius, boxsize=100.0)
+
+selected = cat["host_mask"] & (mass >= 1e13) & (mass < 1e14)
+M_obs = np.array([mass[selected].mean()])
+factor = cat["rid_factor"]
+Phm = halomodel.phm(k, ing, cos, z, M_obs, rid_factor=factor)["Phm"]
+Phh_2h = halomodel.phh(k, ing, cos, z, M_obs, rid_factor=factor)["Phh"]
 ```
 
-This prints `(80,) (3, 80) (3, 80)`. Each row of $P_{\rm hm}$ and $P_{\rm hh}$ corresponds
-to one mass bin. This example computes both mean masses and number densities
-from the model mass function.
+Only the third halo remains in this bin. Pass the same `rid_factor`
+(default 2) to both halo spectra. See the [catalogue guide](https://github.com/Primaryseed/HEDRA/blob/feature/depletion-catalog/docs/catalog.rst)
+for units, host assignments and memory usage.
 
 ## Examples and validation
 
-The [demo notebook](validation/v00_demo.ipynb) compares HEDRA with
-[measurements from KUN](validation/v00_ic0_data.npz) for the Planck 2018
+The [demo notebook](https://github.com/Primaryseed/HEDRA/blob/feature/depletion-catalog/validation/v00_demo.ipynb) compares HEDRA with
+[measurements from KUN](https://github.com/Primaryseed/HEDRA/blob/feature/depletion-catalog/validation/v00_ic0_data.npz) for the Planck 2018
 cosmology. It covers five redshifts for matter clustering and six halo
 mass bins at $z=0.5$ for the halo spectra. To run it, install Jupyter and
 Matplotlib in the same environment and start Jupyter from `validation/`.
